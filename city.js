@@ -8,7 +8,7 @@ const plane=(w,h,t,x,y,z,ry=0)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(
 // مبنى بواجهة: شبابيك وباب ولافتة، الواجهة باتجاه الشمال (الشارع)
 function building(x,z,w,h,d,c,trim,title){solid(w,h,d,c,x,z);box(w+.4,.35,d+.4,trim,x,h+.17,z);
  const f=z-d/2-.06;box(1.4,2.1,.1,0x3a2718,x,1.05,f);
- for(let i=-w/2+1.1;i<=w/2-1;i+=1.7)for(let y=h>4?3.4:1.5;y<h-.5;y+=1.5){box(.95,.9,.08,0x2f5f78,i,y,f);box(1.1,.1,.2,trim,i,y-.52,f)}
+ for(let i=-w/2+1.1;i<=w/2-1;i+=1.7)for(let y=h>4?3.4:1.5;y<h-.5;y+=1.5){box(.95,.9,.08,0x2f5f78,x+i,y,f);box(1.1,.1,.2,trim,x+i,y-.52,f)}
  for(const k of[-1,1])if(w>5)box(1.2,1.1,.08,0x4f8fa8,x+k*(w/2-1.3),1.35,f);
  for(let i=0;i<6;i++){const m=box(.5,.08,1,i%2?0xf2ead8:trim,x-1.25+i*.5,2.45,f-.4);m.rotation.x=-.3}
  sign(title,x,h+1,f).scale.set(Math.min(w,5),Math.min(w,5)/4,1)}
@@ -18,7 +18,7 @@ for(let x=6;x<=68;x+=12)for(const z of[23.4,38.2,60.2]){cyl(.07,.1,3.4,0x2b2b2e,
 // المستشفى والهلال الأحمر
 building(HOSP.x,31,13,5.6,6,0xeef2f4,0xc62828,'🏥 المستشفى');
 const crescent=tex(128,128,(g)=>{g.fillStyle='#fff';g.fillRect(0,0,128,128);g.fillStyle='#d32f2f';g.beginPath();g.arc(64,64,44,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(82,64,38,0,7);g.fill()});
-for(const k of[-1,1])plane(1.3,1.3,crescent,HOSP.x+k*4.6,4.4,27.9);
+for(const k of[-1,1])plane(1.3,1.3,crescent,HOSP.x+k*4.6,4.4,27.75);
 box(1.8,1.3,3.6,0xf4f4f4,23,.95,35);box(1.82,.25,3.62,0xc62828,23,.9,35);box(1.7,.5,.1,0x2f5f78,23,1.3,33.18);for(const a of[-.9,.9])for(const b of[-1.2,1.2])cyl(.35,.35,.25,0x1a1a1a,23+a,.35,35+b).rotation.z=Math.PI/2;wallBox(23,35,1.8,3.6);
 // المطعم والمتاجر
 building(31,31,8,3.8,5,0xd9b37a,0x1f6f78,'🍢 مطعم بغداد');
@@ -32,8 +32,9 @@ for(let i=0;i<40;i++)ball(.09,[0xd93a2b,0xf2c12e,0xffffff,0xd96aa8][i%4],10+(i*7
 const FX=20,FZ=49.2;cyl(2.6,2.8,.6,0xbfb6a5,FX,.3,FZ,scene,20);cyl(2.35,2.35,.1,0x3f8fb5,FX,.62,FZ,scene,20);cyl(.3,.4,1.6,0xbfb6a5,FX,1.3,FZ);cyl(1,.5,.3,0xbfb6a5,FX,2.1,FZ,scene,14);wallBox(FX,FZ,4.6,4.6);
 const drops=Array.from({length:90},(_,i)=>({m:ball(.07,0xbfe4f5,FX,2.3,FZ),t:i/90,a:i*2.4}));drops.forEach(d=>d.m.castShadow=false);
 // العلم العراقي
-const flagTex=tex(384,256,g=>{g.fillStyle='#ce1126';g.fillRect(0,0,384,86);g.fillStyle='#fff';g.fillRect(0,85,384,86);g.fillStyle='#000';g.fillRect(0,170,384,86);g.fillStyle='#007a3d';g.font='bold 60px Tahoma';g.textAlign='center';g.textBaseline='middle';g.direction='rtl';g.fillText('الله أكبر',192,128)});
-const flags=[];function flag(x,z,h=8,w=3.6){cyl(.1,.14,h,0xd8dee6,x,h/2,z);ball(.18,0xd4a72c,x,h+.1,z);const geo=new THREE.PlaneGeometry(w,w*2/3,14,6),m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:flagTex,side:THREE.DoubleSide,toneMapped:false}));m.position.set(x+w/2,h-w/3,z);scene.add(m);flags.push({geo,w})}
+const drawFlag=back=>tex(384,256,g=>{g.fillStyle='#ce1126';g.fillRect(0,0,384,86);g.fillStyle='#fff';g.fillRect(0,85,384,86);g.fillStyle='#000';g.fillRect(0,170,384,86);g.fillStyle='#007a3d';g.font='bold 60px Tahoma';g.textAlign='center';g.textBaseline='middle';g.direction='rtl';if(back){g.translate(384,0);g.scale(-1,1)}g.fillText('الله أكبر',192,128)});
+const flagTex=drawFlag(false),flagBack=drawFlag(true);
+const flags=[];function flag(x,z,h=8,w=3.6){cyl(.1,.14,h,0xd8dee6,x,h/2,z);ball(.18,0xd4a72c,x,h+.1,z);const geo=new THREE.PlaneGeometry(w,w*2/3,14,6),add1=(t,side)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,side,toneMapped:false}));m.position.set(x+w/2,h-w/3,z);scene.add(m)};add1(flagTex,THREE.FrontSide);add1(flagBack,THREE.BackSide);flags.push({geo,w})}
 flag(25,47,9,4);flag(HOSP.x-7.5,28,7,2.6);flag(3,9,7,2.6);flag(19,-6,6,2.4);
 // زقورة أور
 [[12,1.6,11],[8.6,1.5,7.8],[5.4,1.4,4.8],[2.6,1.3,2.4]].reduce((y,[w,h,d],i)=>{box(w,h,d,i%2?0xb98a55:0xc99a62,58,y+h/2,70);return y+h},0);wallBox(58,70,12,11);

@@ -54,13 +54,15 @@ const roof=box(15,.3,5.8,0x7a2f22,SX,3.5,51.6);for(let i=-7;i<=7;i+=3.5){cyl(.14
 for(let i=0;i<5;i++)box(1.1,.6,.7,0xd9b04a,SX+9.5,.3+Math.floor(i/3)*.6,51+(i%3)*.75);
 for(let i=0;i<14;i++){cyl(.08,.08,1,0x6b4423,SX-8+i*1.5,.5,44)}for(const y of[.6,.95])box(9,.1,.1,0x6b4423,SX-3.5,y,44);box(6,.1,.1,0x6b4423,SX+8.5,.8,44);
 sign('🐎 اسطبل الفرسان',SX,4.6,49);
-function horseModel(c,mane){const g=group(),legs=[];ell3(.34,.38,.74,c,0,1.12,0,g);ell3(.31,.37,.3,c,0,1.14,.45,g);ell3(.33,.37,.32,c,0,1.17,-.45,g);
- const neck=cyl(.14,.24,.85,c,0,1.58,.76,g,14);neck.rotation.x=.6;ell3(.14,.16,.22,c,0,1.96,1.04,g);ell3(.095,.11,.27,c,0,1.86,1.3,g).rotation.x=.45;ell3(.09,.08,.09,0x3a2a22,0,1.74,1.5,g);
- for(const x of[-.085,.085]){add(new THREE.ConeGeometry(.045,.19,8),c,x,2.17,.98,g);ell3(.028,.032,.03,0x0c0804,x*1.45,2,1.14,g);ell3(.018,.018,.018,0x0c0804,x*.6,1.75,1.57,g)}
- for(let i=0;i<9;i++)ell3(.045,.15,.11,mane,0,2.06-i*.075,.86-i*.062,g).rotation.x=.6;ell3(.04,.07,.13,mane,0,2.12,1.08,g);
+function horseModel(c,mane){const g=group(),legs=[],knees=[];g.rotation.order='YXZ';ell3(.34,.38,.74,c,0,1.12,0,g);ell3(.31,.37,.3,c,0,1.14,.45,g);ell3(.33,.37,.32,c,0,1.17,-.45,g);
+ const N=new THREE.Group();N.position.set(0,1.35,.6);g.add(N);const E=(rx,ry,rz,col,x,y,z)=>ell3(rx,ry,rz,col,x,y-1.35,z-.6,N);
+ const neck=cyl(.14,.24,.85,c,0,.23,.16,N,14);neck.rotation.x=.6;E(.14,.16,.22,c,0,1.96,1.04);E(.095,.11,.27,c,0,1.86,1.3).rotation.x=.45;E(.09,.08,.09,0x3a2a22,0,1.74,1.5);
+ for(const x of[-.085,.085]){add(new THREE.ConeGeometry(.045,.19,8),c,x,.82,.38,N);E(.028,.032,.03,0x0c0804,x*1.45,2,1.14);E(.018,.018,.018,0x0c0804,x*.6,1.75,1.57);add(new THREE.TorusGeometry(.04,.008,6,12),0xc0c6cc,x*1.2,.36,.85,N).rotation.y=Math.PI/2}
+ for(let i=0;i<9;i++)E(.045,.15,.11,mane,0,2.06-i*.075,.86-i*.062).rotation.x=.6;E(.04,.07,.13,mane,0,2.12,1.08);E(.105,.012,.012,0x241308,0,1.8,1.43);
  const tail=new THREE.Group();tail.position.set(0,1.32,-.74);tail.rotation.x=.42;g.add(tail);limb(.07,.13,.55,mane,tail);limb(.13,.03,.4,mane,tail,-.55);
- ell3(.355,.09,.34,0x8f2430,0,1.44,-.02,g);ell3(.2,.09,.28,0x3a2718,0,1.52,-.02,g);ell3(.12,.11,.07,0x3a2718,0,1.57,.2,g);for(const x of[-.36,.36]){box(.02,.45,.04,0x3a2718,x,1.25,.02,g);add(new THREE.TorusGeometry(.07,.015,6,14),0xc0c6cc,x,1,.02,g).rotation.y=Math.PI/2}
- for(const x of[-.2,.2])for(const z of[-.5,.5]){const l=new THREE.Group();l.position.set(x,.98,z);g.add(l);limb(.13,.075,.42,c,l);limb(.072,.055,.46,c,l,-.42);cyl(.07,.1,.12,0x1a1009,0,-.92,.01,l,12);legs.push(l)}return{g,legs,phase:0}}
+ ell3(.355,.09,.34,0x8f2430,0,1.44,-.02,g);ell3(.2,.09,.28,0x3a2718,0,1.52,-.02,g);ell3(.12,.11,.07,0x3a2718,0,1.57,.2,g);for(const x of[-.4,.4]){box(.02,.55,.04,0x3a2718,x,1.18,.12,g);add(new THREE.TorusGeometry(.07,.015,6,14),0xc0c6cc,x,.88,.12,g).rotation.y=Math.PI/2}
+ const reins=new THREE.Group();g.add(reins);for(const x of[-.11,.11]){const a=new THREE.Vector3(x,1.82,.34),b=new THREE.Vector3(x,1.74,1.42),r=box(.016,.016,a.distanceTo(b),0x241308,0,0,0,reins);r.position.copy(a).add(b).multiplyScalar(.5);r.lookAt(b)}reins.visible=false;
+ for(const x of[-.2,.2])for(const z of[-.5,.5]){const l=new THREE.Group();l.position.set(x,.98,z);g.add(l);limb(.13,.075,.42,c,l);const n=new THREE.Group();n.position.y=-.42;l.add(n);limb(.072,.052,.46,c,n);cyl(.07,.1,.12,0x1a1009,0,-.5,.01,n,12);legs.push(l);knees.push(n)}return{g,legs,knees,neck:N,tail,reins,phase:0,bob:0}}
 const HORSES={kdish:{n:'كديش الگرية',price:70000,sp:1.6,c:0x8a6a45,m:0x4a3520},kuhail:{n:'كحيلان عربي',price:180000,sp:2,c:0x6b2f14,m:0x1c0f08},ashhab:{n:'أشهب أصيل',price:400000,sp:2.4,c:0xe8e4da,m:0x9a948a}};
 [['kdish',-4],['kuhail',0],['ashhab',4]].forEach(([k,dx])=>{const h=horseModel(HORSES[k].c,HORSES[k].m);h.g.position.set(SX+dx+1.7,0,52);h.g.rotation.y=Math.PI;sign(HORSES[k].n,SX+dx+1.7,2.9,50).scale.set(2.6,.65,1)});
 // ===== ركوب الخيل =====
@@ -69,14 +71,31 @@ const rideKind=()=>S.horse&&S.horses?.includes(S.horse)?S.horse:S.cop?'kuhail':n
 let free=null,coming=false;
 const park=()=>{if(free){scene.remove(free.g);free=null}coming=false};
 function dismount(keep=true){if(mine){if(keep){park();free=mine;free.kind=kind;free.g.position.set(S.x+1.1,0,S.z)}else scene.remove(mine.g);mine=null;kind=null}delete G.X.horse;gallop=0}
-function mount(){const k=free?free.kind:rideKind();if(!k)return say('ما عندك حصان، اشتريه من الاسطبل بالداون تاون');if(insideAny())return say('ما يصير تركب داخل البناية');if(free){mine=free;free=null;coming=false}else mine=horseModel(HORSES[k].c,HORSES[k].m);kind=k;G.X.horse=k;say('ركبت '+HORSES[k].n)}
+function mount(){const k=free?free.kind:rideKind();if(!k)return say('ما عندك حصان، اشتريه من الاسطبل بالداون تاون');if(insideAny())return say('ما يصير تركب داخل البناية');if(free){mine=free;free=null;coming=false}else mine=horseModel(HORSES[k].c,HORSES[k].m);kind=k;G.X.horse=k;heading=S.view===0?yaw+Math.PI:P.g.rotation.y;speed=0;want=null;mine.g.rotation.set(0,heading,0);say('ركبت '+HORSES[k].n)}
 G.ride=()=>mine?dismount():mount();G.mount=mount;G.mounted=()=>!!mine;G.free=()=>free;
 function whistle(){audio();tone(900,.22,'sine',.09,1900);tone(1500,.3,'sine',.09,1100,.26)}
 function neigh(){for(let i=0;i<7;i++)tone(950-i*75,.09,'sawtooth',.025,780-i*75,i*.085)}
 G.call=()=>{const k=rideKind();if(!k)return say('ما عندك حصان، اشتريه من الاسطبل');if(mine)return say('إنت راكبه هسه');whistle();if(insideAny())return say('اطلع من البناية حتى يجيك');if(!free||free.kind!==k){park();free=horseModel(HORSES[k].c,HORSES[k].m);free.kind=k;free.g.position.set(S.x+Math.sin(yaw)*18,0,S.z+Math.cos(yaw)*18)}
  else if(Math.hypot(free.g.position.x-S.x,free.g.position.z-S.z)>40)free.g.position.set(S.x+Math.sin(yaw)*22,0,S.z+Math.cos(yaw)*22);coming=true;setTimeout(neigh,600)};
-function gait(h,dt,speed){if(speed>.5){h.phase+=dt*(4+speed*.9);const fast=speed>8;h.legs.forEach((l,i)=>l.rotation.x=Math.sin(h.phase+(fast?(i%2)*1+(i>1?Math.PI:0):[0,Math.PI,Math.PI,0][i]))*(fast?.75:.45))}else h.legs.forEach(l=>l.rotation.x*=.85)}
-const view0=view;view=(dt,m)=>{view0(dt,m);if(mine){const b=Math.abs(Math.sin(mine.phase))*.08*Math.min(1,gallop);if(S.view===0){cam.position.y+=.85+b;hand.visible=false}else P.g.position.y=.85+b}};
+function gait(h,dt,speed){const run=speed>9,trot=!run&&speed>3.5;
+ if(speed>.4){h.phase+=dt*(run?speed*.95:trot?speed*1.45:speed*2.2+2);const off=run?[0,3.5,.55,4.1]:trot?[0,Math.PI,Math.PI,0]:[0,Math.PI/2,Math.PI,Math.PI*1.5],amp=run?.72:trot?.5:.34;
+  h.legs.forEach((l,i)=>{const p=h.phase+off[i];l.rotation.x=Math.sin(p)*amp;h.knees[i].rotation.x=Math.max(0,-Math.cos(p))*(i%2?1.35:.85)*(run?1.1:trot?.9:.55)});
+  h.bob=run?Math.max(0,Math.sin(h.phase+.6))*.17:trot?Math.abs(Math.sin(h.phase))*.09:Math.abs(Math.sin(h.phase*2))*.02;
+  h.g.rotation.x=run?Math.sin(h.phase+2.2)*.07:0;h.neck.rotation.x=(run?.22:trot?.04:0)+Math.sin(h.phase*(trot?2:1))*(run?.13:trot?.03:.07);h.tail.rotation.x=.42+Math.min(.75,speed*.055)+Math.sin(h.phase)*.08}
+ else{h.legs.forEach((l,i)=>{l.rotation.x*=.85;h.knees[i].rotation.x*=.85});h.bob*=.85;h.g.rotation.x*=.85;const t=performance.now()/1000;h.neck.rotation.x+=((Math.sin(t*.35)>.75?.55:Math.sin(t*1.3)*.03)-h.neck.rotation.x)*Math.min(1,dt*2);h.tail.rotation.x=.42;h.tail.rotation.z=Math.sin(t*1.7)*.2}
+ h.g.position.y=h.bob}
+// جلسة الخيال على السرج
+function seat(p,h,heading,speed,x,z){const run=speed>9,trot=!run&&speed>3.5,lean=run?.34:trot?.1:-.02,post=trot?Math.max(0,Math.sin(h.phase*2))*.07:0,y=.73+h.bob*(run?1:.7)+post,back=Math.sin(lean)*.84;
+ p.g.rotation.order='YXZ';p.g.rotation.set(lean,heading,0);p.g.position.set(x-Math.sin(heading)*(back+.04),y+(1-Math.cos(lean))*.84,z-Math.cos(heading)*(back+.04));
+ p.legs.forEach((l,i)=>{const d=i?1:-1;l.rotation.set(-.78-(run?.18:0)-lean,0,d*.5);p.knees[i].rotation.set(1.12+(run?.2:0),0,-d*.34)});
+ p.arms.forEach((a,i)=>{a.rotation.set(-.5-lean*.8+(run?Math.sin(h.phase)*.1:0),0,(i?-1:1)*.04);p.elbows[i].rotation.x=-.95})}
+function unseat(p){p.g.rotation.x=0;p.knees.forEach(k=>k.rotation.z=0);p.legs.forEach(l=>l.rotation.z=0)}
+
+let heading=0,speed=0,want=null,wasUp=false;
+const walk0=walk2;walk2=(dx,dz)=>{if(mine&&!G.own){want={dx,dz};return}walk0(dx,dz)};
+const view0=view;view=(dt,m)=>{view0(dt,m);
+ if(mine){wasUp=true;hand.visible=false;mine.reins.visible=true;if(S.view===0){P.g.visible=false;cam.position.y+=.82+mine.bob}else seat(P,mine,heading,speed,S.x,S.z)}else if(wasUp){wasUp=false;unseat(P)}
+ for(const o of G.others()){const e=others.get(String(o.id));if(!e)continue;const h=theirs.get(o.id);if(h){h.reins.visible=true;seat(e.p,h,h.g.rotation.y,h.v||0,h.g.position.x,h.g.position.z);e.up=true}else if(e.up){e.up=false;unseat(e.p)}}};
 addEventListener('keydown',e=>{if(e.code==='KeyH'&&started&&!e.repeat&&e.target.tagName!=='INPUT')G.call();if(e.code==='KeyG'&&started&&e.target.tagName!=='INPUT')G.ride()});
 el('button','🐎',()=>G.ride());
 function el(t,h,f){const b=G.el(t,'',h,$('tools'));b.onclick=f;return b}
@@ -111,7 +130,7 @@ const act0=actions;actions=()=>{const A=act0(),a=(label,fn,ok=true)=>A.unshift({
  if(near(31,27.5,3)){if(!order)a('🛵 خذ طلب توصيل',()=>{const s=SPOTS[Math.random()*SPOTS.length|0];order={n:s[0],x:s[1],z:s[2],pay:1500+Math.hypot(s[1]-31,s[2]-27)*70};say('ودّي الطلب إلى '+order.n+' (العمود الأصفر)')});a('🍢 اشتري كباب ('+fmt(6000)+')',()=>{if(pay(6000)){put('كباب');say('الكباب بالحقيبة I')}},S.money>=6000)}
  if(order&&near(order.x,order.z,3))a('🛵 سلّم الطلب',()=>{earn('deliver',order.pay);order=null});
  if(S.z<-17)a('🥤 اشرب من الشط',()=>{S.water=Math.min(100,(S.water??100)+45);tone(190,.09,'sine',.07,95);say('شربت')});
- if(S.z<-17&&!fishing)a('🎣 ارمِ الصنارة',()=>{fishing=true;say('استنى السمچة...');const x=S.x;setTimeout(()=>{fishing=false;if(Math.abs(S.x-x)>3||S.z>-16)return say('تحركت وطارت السمچة');if(Math.random()<.7){put('سمچ');S.xp={...S.xp,fish:done('fish')+1};if(Math.random()<.1*level('fish'))put('سمچ');say('🐟 صدت سمچ! بيعه أو اطبخه مسگوف')}else say('فلتت، جرب مرة ثانية');save();hud(true)},6000)});
+ if(S.z<-17&&!fishing)a('🎣 ارمِ الصنارة',()=>{fishing=true;say('استنى السمچة...');const x=S.x;setTimeout(()=>{fishing=false;if(Math.abs(S.x-x)>3||S.z>-16)return say('تحركت وطارت السمچة');if(Math.random()<(S.bag['صنارة محترفة']?.92:.7)){put('سمچ');S.xp={...S.xp,fish:done('fish')+1};if(Math.random()<.1*level('fish'))put('سمچ');say('🐟 صدت سمچ! بيعه أو اطبخه مسگوف')}else say('فلتت، جرب مرة ثانية');save();hud(true)},6000)});
  if(!trash.length&&near(FX,FZ,6))a('🧹 استلم شغل البلدية',()=>{trash=Array.from({length:6},()=>{const x=6+Math.random()*60,z=[24,38,45,59,62][Math.random()*5|0]+Math.random();const b=ball(.3,0x333a2e,x,.25,z);ball(.12,0xffd21f,0,.6,0,b);return b});say('لمّ 6 أكياس زبل من الداون تاون')});
  const t=trash.find(t=>near(t.position.x,t.position.z,1.8));if(t)a('🧹 شيل الزبل',()=>{scene.remove(t);trash.splice(trash.indexOf(t),1);S.money+=750;if(!trash.length)earn('clean',4000);else say('+750 د.ع، باقي '+trash.length)});
  if(!bucket&&near(FX,FZ,4.5))a('🏺 ترس الجرّة',()=>{bucket=true;say('ودّي الماي للجايخانة (يسار السوق)')});
@@ -132,11 +151,18 @@ setInterval(()=>{if(!started)return;
  if(hook&&queue.length&&Date.now()-sent>5000){sent=Date.now();fetch(hook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:queue.splice(0,10).join('\n').slice(0,1900),allowed_mentions:{parse:[]}})}).catch(()=>{})}},1000);
 // ===== الحركة =====
 (function loop(now){const dt=Math.min((now-last)/1000||0,.1);last=now;const dx=S.x-px,dz=S.z-pz,d=Math.hypot(dx,dz);
- if(mine){if(d>.001&&d<1.5){gallop=Math.min(1,gallop+dt*.5);const k=(HORSES[kind].sp-1)*gallop;walk2(dx*k,dz*k);mine.g.rotation.y=Math.atan2(dx,dz)}else gallop=Math.max(0,gallop-dt*2);
-  const v=dt?Math.hypot(S.x-px,S.z-pz)/dt:0;gait(mine,dt,v);mine.g.position.set(S.x,0,S.z);if(v>1&&(clop-=dt)<0){clop=v>10?.16:.3;tone(160,.05,'square',.06,70);tone(130,.05,'square',.05,60,.07)}if(insideAny())dismount()}
+ if(mine){const run=keys.ShiftLeft||keys.ShiftRight||G.sprint,in_=want;want=null;let goal=0;
+  if(in_){const to=Math.atan2(in_.dx,in_.dz);let diff=Math.atan2(Math.sin(to-heading),Math.cos(to-heading));
+   if(Math.abs(diff)>2.5&&speed>1)goal=0;else{const rate=speed>9?1.5:speed>3.5?2.4:3.4;heading+=Math.max(-rate*dt,Math.min(rate*dt,diff));goal=(run?6.5*HORSES[kind].sp:6.5)*(G.boost>Date.now()?1.25:1)*(Math.abs(diff)>1.4?.45:1)}}
+  speed+=Math.max(-(in_?9:6)*dt,Math.min((run?4.5:3.5)*dt,goal-speed));
+  if(speed>.05){const ox=S.x,oz=S.z;G.own=true;walk2(Math.sin(heading)*speed*dt,Math.cos(heading)*speed*dt);G.own=false;if(Math.hypot(S.x-ox,S.z-oz)<speed*dt*.35)speed*=.6}else speed=0;
+  mine.g.rotation.y=heading;const before=mine.phase;gait(mine,dt,speed);mine.g.position.x=S.x;mine.g.position.z=S.z;
+  // وقع الحوافر على الأرض
+  if(speed>.6){const beat=speed>9?Math.PI*2/3:speed>3.5?Math.PI:Math.PI/2;if(Math.floor(mine.phase/beat)!==Math.floor(before/beat))tone(120+Math.random()*40,.045,'triangle',speed>9?.08:.05,55)}
+  if(insideAny())dismount()}
  px=S.x;pz=S.z;
  if(free){const q=free.g.position,fx=S.x-q.x,fz=S.z-q.z,m=Math.hypot(fx,fz);let v=0;if(coming){if(m>2.2){v=11;q.x+=fx/m*v*dt;q.z+=fz/m*v*dt;free.g.rotation.y=Math.atan2(fx,fz);if((clop-=dt)<0){clop=.18;tone(160,.05,'square',.05,70)}}else{coming=false;say('وصل حصانك، اضغط E حتى تركب')}}gait(free,dt,v)}
- const seen=new Set();for(const o of G.others()){if(!HORSES[o.horse])continue;seen.add(o.id);let h=theirs.get(o.id);if(!h){h=horseModel(HORSES[o.horse].c,HORSES[o.horse].m);h.g.position.set(o.x,0,o.z);theirs.set(o.id,h)}const q=h.g.position,ox=o.x-q.x,oz=o.z-q.z,m=Math.hypot(ox,oz);q.x+=ox*Math.min(1,dt*8);q.z+=oz*Math.min(1,dt*8);if(m>.1)h.g.rotation.y=Math.atan2(ox,oz);gait(h,dt,m*8)}
+ const seen=new Set();for(const o of G.others()){if(!HORSES[o.horse])continue;seen.add(o.id);let h=theirs.get(o.id);if(!h){h=horseModel(HORSES[o.horse].c,HORSES[o.horse].m);h.g.position.set(o.x,0,o.z);theirs.set(o.id,h)}const q=h.g.position,ox=o.x-q.x,oz=o.z-q.z,m=Math.hypot(ox,oz);q.x+=ox*Math.min(1,dt*8);q.z+=oz*Math.min(1,dt*8);if(m>.1)h.g.rotation.y=Math.atan2(ox,oz);h.v=(h.v||0)*.9+Math.min(16,m*8)*.1;gait(h,dt,h.v);h.g.position.x=q.x;h.g.position.z=q.z}
  for(const[id,h]of theirs)if(!seen.has(id)){scene.remove(h.g);theirs.delete(id)}
  beam.visible=!!order;if(order)beam.position.set(order.x,6,order.z);
  const t=now/1000;for(const p of drops){p.t=(p.t+dt*.8)%1;const r=p.t*1.9;p.m.position.set(FX+Math.cos(p.a)*r,2.2+p.t*2.2-p.t*p.t*3.8,FZ+Math.sin(p.a)*r)}

@@ -16,9 +16,9 @@ for(const[x,z,w,d]of[[36,31,66,13],[36,49,66,13],[36,69,66,17]])flat(w,d,0x8f8a8
 // أعمدة إنارة
 for(let x=6;x<=68;x+=12)for(const z of[23.4,38.2,60.2]){cyl(.07,.1,3.4,0x2b2b2e,x,1.7,z);ball(.22,0xfff0b0,x,3.5,z)}
 // المستشفى والهلال الأحمر
-building(HOSP.x,31,13,5.6,6,0xeef2f4,0xc62828,'🏥 المستشفى');
+
 const crescent=tex(128,128,(g)=>{g.fillStyle='#fff';g.fillRect(0,0,128,128);g.fillStyle='#d32f2f';g.beginPath();g.arc(64,64,44,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(82,64,38,0,7);g.fill()});
-for(const k of[-1,1])plane(1.3,1.3,crescent,HOSP.x+k*4.6,4.4,27.75);
+G.crescent=crescent;
 box(1.8,1.3,3.6,0xf4f4f4,23,.95,35);box(1.82,.25,3.62,0xc62828,23,.9,35);box(1.7,.5,.1,0x2f5f78,23,1.3,33.18);for(const a of[-.9,.9])for(const b of[-1.2,1.2])cyl(.35,.35,.25,0x1a1a1a,23+a,.35,35+b).rotation.z=Math.PI/2;wallBox(23,35,1.8,3.6);
 // المطعم والمتاجر
 building(31,31,8,3.8,5,0xd9b37a,0x1f6f78,'🍢 مطعم بغداد');
@@ -54,31 +54,41 @@ const roof=box(15,.3,5.8,0x7a2f22,SX,3.5,51.6);for(let i=-7;i<=7;i+=3.5){cyl(.14
 for(let i=0;i<5;i++)box(1.1,.6,.7,0xd9b04a,SX+9.5,.3+Math.floor(i/3)*.6,51+(i%3)*.75);
 for(let i=0;i<14;i++){cyl(.08,.08,1,0x6b4423,SX-8+i*1.5,.5,44)}for(const y of[.6,.95])box(9,.1,.1,0x6b4423,SX-3.5,y,44);box(6,.1,.1,0x6b4423,SX+8.5,.8,44);
 sign('🐎 اسطبل الفرسان',SX,4.6,49);
-function horseModel(c,mane){const g=group(),legs=[];box(.6,.62,1.45,c,0,1.05,0,g);const neck=box(.34,.85,.36,c,0,1.55,.72,g);neck.rotation.x=.55;box(.3,.32,.62,c,0,1.95,1.12,g);box(.24,.2,.2,mane,0,1.88,1.45,g);
- for(const x of[-.1,.1])box(.07,.18,.07,c,x,2.18,.95,g);box(.08,.75,.2,mane,0,1.72,.55,g).rotation.x=.55;const tail=box(.16,.75,.16,mane,0,.95,-.85,g);tail.rotation.x=.4;
- box(.66,.14,.6,0x8f2430,0,1.4,-.05,g);box(.5,.12,.45,0x3a2718,0,1.5,-.05,g);
- for(const x of[-.2,.2])for(const z of[-.55,.55]){const l=new THREE.Group();l.position.set(x,.85,z);g.add(l);box(.16,.75,.18,c,0,-.36,0,l);box(.19,.14,.22,0x1a1009,0,-.78,0,l);legs.push(l)}return{g,legs,phase:0}}
+function horseModel(c,mane){const g=group(),legs=[];ell3(.34,.38,.74,c,0,1.12,0,g);ell3(.31,.37,.3,c,0,1.14,.45,g);ell3(.33,.37,.32,c,0,1.17,-.45,g);
+ const neck=cyl(.14,.24,.85,c,0,1.58,.76,g,14);neck.rotation.x=.6;ell3(.14,.16,.22,c,0,1.96,1.04,g);ell3(.095,.11,.27,c,0,1.86,1.3,g).rotation.x=.45;ell3(.09,.08,.09,0x3a2a22,0,1.74,1.5,g);
+ for(const x of[-.085,.085]){add(new THREE.ConeGeometry(.045,.19,8),c,x,2.17,.98,g);ell3(.028,.032,.03,0x0c0804,x*1.45,2,1.14,g);ell3(.018,.018,.018,0x0c0804,x*.6,1.75,1.57,g)}
+ for(let i=0;i<9;i++)ell3(.045,.15,.11,mane,0,2.06-i*.075,.86-i*.062,g).rotation.x=.6;ell3(.04,.07,.13,mane,0,2.12,1.08,g);
+ const tail=new THREE.Group();tail.position.set(0,1.32,-.74);tail.rotation.x=.42;g.add(tail);limb(.07,.13,.55,mane,tail);limb(.13,.03,.4,mane,tail,-.55);
+ ell3(.355,.09,.34,0x8f2430,0,1.44,-.02,g);ell3(.2,.09,.28,0x3a2718,0,1.52,-.02,g);ell3(.12,.11,.07,0x3a2718,0,1.57,.2,g);for(const x of[-.36,.36]){box(.02,.45,.04,0x3a2718,x,1.25,.02,g);add(new THREE.TorusGeometry(.07,.015,6,14),0xc0c6cc,x,1,.02,g).rotation.y=Math.PI/2}
+ for(const x of[-.2,.2])for(const z of[-.5,.5]){const l=new THREE.Group();l.position.set(x,.98,z);g.add(l);limb(.13,.075,.42,c,l);limb(.072,.055,.46,c,l,-.42);cyl(.07,.1,.12,0x1a1009,0,-.92,.01,l,12);legs.push(l)}return{g,legs,phase:0}}
 const HORSES={kdish:{n:'كديش الگرية',price:70000,sp:1.6,c:0x8a6a45,m:0x4a3520},kuhail:{n:'كحيلان عربي',price:180000,sp:2,c:0x6b2f14,m:0x1c0f08},ashhab:{n:'أشهب أصيل',price:400000,sp:2.4,c:0xe8e4da,m:0x9a948a}};
 [['kdish',-4],['kuhail',0],['ashhab',4]].forEach(([k,dx])=>{const h=horseModel(HORSES[k].c,HORSES[k].m);h.g.position.set(SX+dx+1.7,0,52);h.g.rotation.y=Math.PI;sign(HORSES[k].n,SX+dx+1.7,2.9,50).scale.set(2.6,.65,1)});
 // ===== ركوب الخيل =====
 let mine=null,kind=null,px=S.x,pz=S.z,gallop=0,clop=0,last=performance.now();
 const rideKind=()=>S.horse&&S.horses?.includes(S.horse)?S.horse:S.cop?'kuhail':null;
-function dismount(){if(mine){scene.remove(mine.g);mine=null;kind=null}delete G.X.horse;gallop=0}
-G.ride=()=>{if(mine)return dismount();const k=rideKind();if(!k)return say('ما عندك حصان، اشتريه من الاسطبل بالداون تاون');if(insideHouse()>=0)return say('ما يصير تركب داخل البيت');kind=k;mine=horseModel(HORSES[k].c,HORSES[k].m);G.X.horse=k;say('ركبت '+HORSES[k].n)};
+let free=null,coming=false;
+const park=()=>{if(free){scene.remove(free.g);free=null}coming=false};
+function dismount(keep=true){if(mine){if(keep){park();free=mine;free.kind=kind;free.g.position.set(S.x+1.1,0,S.z)}else scene.remove(mine.g);mine=null;kind=null}delete G.X.horse;gallop=0}
+function mount(){const k=free?free.kind:rideKind();if(!k)return say('ما عندك حصان، اشتريه من الاسطبل بالداون تاون');if(insideAny())return say('ما يصير تركب داخل البناية');if(free){mine=free;free=null;coming=false}else mine=horseModel(HORSES[k].c,HORSES[k].m);kind=k;G.X.horse=k;say('ركبت '+HORSES[k].n)}
+G.ride=()=>mine?dismount():mount();G.mount=mount;G.mounted=()=>!!mine;G.free=()=>free;
+function whistle(){audio();tone(900,.22,'sine',.09,1900);tone(1500,.3,'sine',.09,1100,.26)}
+function neigh(){for(let i=0;i<7;i++)tone(950-i*75,.09,'sawtooth',.025,780-i*75,i*.085)}
+G.call=()=>{const k=rideKind();if(!k)return say('ما عندك حصان، اشتريه من الاسطبل');if(mine)return say('إنت راكبه هسه');whistle();if(insideAny())return say('اطلع من البناية حتى يجيك');if(!free||free.kind!==k){park();free=horseModel(HORSES[k].c,HORSES[k].m);free.kind=k;free.g.position.set(S.x+Math.sin(yaw)*18,0,S.z+Math.cos(yaw)*18)}
+ else if(Math.hypot(free.g.position.x-S.x,free.g.position.z-S.z)>40)free.g.position.set(S.x+Math.sin(yaw)*22,0,S.z+Math.cos(yaw)*22);coming=true;setTimeout(neigh,600)};
 function gait(h,dt,speed){if(speed>.5){h.phase+=dt*(4+speed*.9);const fast=speed>8;h.legs.forEach((l,i)=>l.rotation.x=Math.sin(h.phase+(fast?(i%2)*1+(i>1?Math.PI:0):[0,Math.PI,Math.PI,0][i]))*(fast?.75:.45))}else h.legs.forEach(l=>l.rotation.x*=.85)}
 const view0=view;view=(dt,m)=>{view0(dt,m);if(mine){const b=Math.abs(Math.sin(mine.phase))*.08*Math.min(1,gallop);if(S.view===0){cam.position.y+=.85+b;hand.visible=false}else P.g.position.y=.85+b}};
-addEventListener('keydown',e=>{if(e.code==='KeyG'&&started&&e.target.tagName!=='INPUT')G.ride()});
+addEventListener('keydown',e=>{if(e.code==='KeyH'&&started&&!e.repeat&&e.target.tagName!=='INPUT')G.call();if(e.code==='KeyG'&&started&&e.target.tagName!=='INPUT')G.ride()});
 el('button','🐎',()=>G.ride());
 function el(t,h,f){const b=G.el(t,'',h,$('tools'));b.onclick=f;return b}
 // حصان اللاعبين الباقين
 const theirs=new Map();
 // ===== الموت والمستشفى =====
-G.die=why=>{dismount();S.x=HOSP.x;S.z=26;S.food=S.water=60;S.energy=60;px=S.x;pz=S.z;yaw=0;const f=$('fade');f.textContent=why+' · دا ينقلوك للمستشفى';f.style.opacity=1;setTimeout(()=>{f.style.opacity=0;say('🏥 طلعت من المستشفى بالسلامة، وأغراضك كلها وياك')},2500);save();hud(true)};
+G.die=why=>{dismount();S.x=HOSP.x-3;S.z=33;dismount(false);park();S.food=S.water=60;S.energy=60;px=S.x;pz=S.z;yaw=0;const f=$('fade');f.textContent=why+' · دا ينقلوك للمستشفى';f.style.opacity=1;setTimeout(()=>{f.style.opacity=0;say('🏥 طلعت من المستشفى بالسلامة، وأغراضك كلها وياك')},2500);save();hud(true)};
 // ===== الوظائف =====
 const JOBS={brick:'🧱 عامل بناء',deliver:'🛵 دليفري',fish:'🎣 صياد سمچ',clean:'🧹 عامل بلدية',water:'🏺 سقّا'};
 const done=k=>(S.xp||{})[k]||0,level=k=>Math.min(5,1+Math.floor(done(k)/5));
 function earn(k,base){const v=Math.round(base*(1+.15*(level(k)-1))/250)*250,l=level(k);S.money+=v;S.xp={...S.xp,[k]:done(k)+1};say(level(k)>l?'⭐ صعدت مستوى '+level(k)+' بشغل '+JOBS[k]:'عاشت إيدك! +'+fmt(v));return v}
-const SPOTS=[['بيت أبو حسين',-22,-4],['موقع البنا',19,1],['الدلال',-19,10],['المستشفى',14,25],['مركز الشرطة',24,1],['حي البيوت',-28,40],['شارع الرشيد',27,64],['المزارع',8,99],['ملوية سامراء',42,65]];
+const SPOTS=[['بيت أبو حسين',-22,-4],['موقع البنا',19,1],['الدلال',-19,10],['المستشفى',14,25],['مركز الشرطة',34,-1],['حي البيوت',-28,40],['شارع الرشيد',27,64],['المزارع',8,99],['ملوية سامراء',42,65]];
 const beam=cyl(.35,.35,12,0xffd21f,0,6,0);beam.material=new THREE.MeshBasicMaterial({color:0xffd21f,transparent:true,opacity:.35,depthWrite:false});beam.castShadow=false;
 let order=null,fishing=false,trash=[],bucket=false;
 const clearTrash=()=>{trash.forEach(t=>scene.remove(t));trash=[]};
@@ -100,6 +110,7 @@ const act0=actions;actions=()=>{const A=act0(),a=(label,fn,ok=true)=>A.unshift({
  const brick=A.find(x=>x.label.startsWith('سلّم الطابوكة'));if(brick){brick.label='سلّم الطابوكة ('+fmt(Math.round(4000*(1+.15*(level('brick')-1))/250)*250)+')';brick.fn=()=>{S.brick=false;brickPay()}}
  if(near(31,27.5,3)){if(!order)a('🛵 خذ طلب توصيل',()=>{const s=SPOTS[Math.random()*SPOTS.length|0];order={n:s[0],x:s[1],z:s[2],pay:1500+Math.hypot(s[1]-31,s[2]-27)*70};say('ودّي الطلب إلى '+order.n+' (العمود الأصفر)')});a('🍢 اشتري كباب ('+fmt(6000)+')',()=>{if(pay(6000)){put('كباب');say('الكباب بالحقيبة I')}},S.money>=6000)}
  if(order&&near(order.x,order.z,3))a('🛵 سلّم الطلب',()=>{earn('deliver',order.pay);order=null});
+ if(S.z<-17)a('🥤 اشرب من الشط',()=>{S.water=Math.min(100,(S.water??100)+45);tone(190,.09,'sine',.07,95);say('شربت')});
  if(S.z<-17&&!fishing)a('🎣 ارمِ الصنارة',()=>{fishing=true;say('استنى السمچة...');const x=S.x;setTimeout(()=>{fishing=false;if(Math.abs(S.x-x)>3||S.z>-16)return say('تحركت وطارت السمچة');if(Math.random()<.7){put('سمچ');S.xp={...S.xp,fish:done('fish')+1};if(Math.random()<.1*level('fish'))put('سمچ');say('🐟 صدت سمچ! بيعه أو اطبخه مسگوف')}else say('فلتت، جرب مرة ثانية');save();hud(true)},6000)});
  if(!trash.length&&near(FX,FZ,6))a('🧹 استلم شغل البلدية',()=>{trash=Array.from({length:6},()=>{const x=6+Math.random()*60,z=[24,38,45,59,62][Math.random()*5|0]+Math.random();const b=ball(.3,0x333a2e,x,.25,z);ball(.12,0xffd21f,0,.6,0,b);return b});say('لمّ 6 أكياس زبل من الداون تاون')});
  const t=trash.find(t=>near(t.position.x,t.position.z,1.8));if(t)a('🧹 شيل الزبل',()=>{scene.remove(t);trash.splice(trash.indexOf(t),1);S.money+=750;if(!trash.length)earn('clean',4000);else say('+750 د.ع، باقي '+trash.length)});
@@ -122,8 +133,9 @@ setInterval(()=>{if(!started)return;
 // ===== الحركة =====
 (function loop(now){const dt=Math.min((now-last)/1000||0,.1);last=now;const dx=S.x-px,dz=S.z-pz,d=Math.hypot(dx,dz);
  if(mine){if(d>.001&&d<1.5){gallop=Math.min(1,gallop+dt*.5);const k=(HORSES[kind].sp-1)*gallop;walk2(dx*k,dz*k);mine.g.rotation.y=Math.atan2(dx,dz)}else gallop=Math.max(0,gallop-dt*2);
-  const v=dt?Math.hypot(S.x-px,S.z-pz)/dt:0;gait(mine,dt,v);mine.g.position.set(S.x,0,S.z);if(v>1&&(clop-=dt)<0){clop=v>10?.16:.3;tone(160,.05,'square',.06,70);tone(130,.05,'square',.05,60,.07)}if(insideHouse()>=0)dismount()}
+  const v=dt?Math.hypot(S.x-px,S.z-pz)/dt:0;gait(mine,dt,v);mine.g.position.set(S.x,0,S.z);if(v>1&&(clop-=dt)<0){clop=v>10?.16:.3;tone(160,.05,'square',.06,70);tone(130,.05,'square',.05,60,.07)}if(insideAny())dismount()}
  px=S.x;pz=S.z;
+ if(free){const q=free.g.position,fx=S.x-q.x,fz=S.z-q.z,m=Math.hypot(fx,fz);let v=0;if(coming){if(m>2.2){v=11;q.x+=fx/m*v*dt;q.z+=fz/m*v*dt;free.g.rotation.y=Math.atan2(fx,fz);if((clop-=dt)<0){clop=.18;tone(160,.05,'square',.05,70)}}else{coming=false;say('وصل حصانك، اضغط E حتى تركب')}}gait(free,dt,v)}
  const seen=new Set();for(const o of G.others()){if(!HORSES[o.horse])continue;seen.add(o.id);let h=theirs.get(o.id);if(!h){h=horseModel(HORSES[o.horse].c,HORSES[o.horse].m);h.g.position.set(o.x,0,o.z);theirs.set(o.id,h)}const q=h.g.position,ox=o.x-q.x,oz=o.z-q.z,m=Math.hypot(ox,oz);q.x+=ox*Math.min(1,dt*8);q.z+=oz*Math.min(1,dt*8);if(m>.1)h.g.rotation.y=Math.atan2(ox,oz);gait(h,dt,m*8)}
  for(const[id,h]of theirs)if(!seen.has(id)){scene.remove(h.g);theirs.delete(id)}
  beam.visible=!!order;if(order)beam.position.set(order.x,6,order.z);

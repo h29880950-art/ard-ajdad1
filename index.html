@@ -161,23 +161,36 @@ const SG=new THREE.SphereGeometry(1,16,12);
 function ell3(rx,ry,rz,c,x,y,z,p){const m=add(SG,c,x,y,z,p);m.scale.set(rx,ry,rz);return m}
 function lathe(pts,c,x,y,z,p){return add(new THREE.LatheGeometry(pts.map(([r,h])=>new THREE.Vector2(r,h)),18),c,x,y,z,p)}
 function limb(r1,r2,len,c,p,y=0){cyl(r1,r2,len,c,0,y-len/2,0,p,10);ell3(r1,r1,r1,c,0,y,0,p);ell3(r2,r2,r2,c,0,y-len,0,p)}
-function person(o={robe:0xf1eee4,head:'red'},skin=0xc68a5e){const g=group(),robe=o.robe,top=robe??o.shirt,legC=robe?skin:o.pants;
-const legs=[-.15,.15].map(x=>{const l=new THREE.Group();l.position.set(x,.76,0);g.add(l);limb(.11,.085,.34,legC,l);limb(.085,.06,.34,legC,l,-.34);ell3(.09,.06,.18,0x2a1f16,0,-.7,.06,l);return l});
-if(robe!=null){lathe([[.4,0],[.36,.25],[.28,.6],[.25,.85],[.29,1.05],[.28,1.14],[.2,1.22],[.09,1.26]],robe,0,.34,0,g).scale.z=.78;box(.025,.42,.02,0x9a948a,0,1.36,.23,g)}
-else{lathe([[.22,0],[.21,.15],[.27,.45],[.28,.58],[.2,.7],[.09,.74]],o.shirt,0,.88,0,g).scale.z=.72;cyl(.23,.23,.09,0x2a1f16,0,.9,0,g,16).scale.z=.74;ell3(.23,.14,.17,o.pants,0,.8,0,g)}
-const arms=[-.34,.34].map(x=>{const a=new THREE.Group();a.position.set(x,1.5,0);g.add(a);limb(.095,.07,.32,top,a);limb(.07,.05,.3,top,a,-.32);ell3(.055,.08,.04,skin,0,-.7,0,a);ell3(.022,.045,.022,skin,x<0?.05:-.05,-.67,.02,a);a.rotation.z=x*.22;return a});
-cyl(.085,.095,.16,skin,0,1.64,0,g,12);ell3(.205,.255,.215,skin,0,1.9,0,g);
-for(const x of[-.075,.075]){ell3(.042,.027,.02,0xf4f1ea,x,1.925,.195,g);ell3(.019,.021,.012,0x2a1a0e,x,1.925,.214,g);box(.095,.022,.03,0x1c120a,x,1.975,.205,g)}
-for(const x of[-.205,.205])ell3(.03,.062,.04,skin,x,1.89,0,g);
-ell3(.032,.065,.045,skin,0,1.875,.215,g);ell3(.062,.013,.02,0x8a4a3c,0,1.787,.192,g);
-if(robe!=null&&o.head!=='abaya'){ell3(.15,.085,.11,0x2a1c12,0,1.725,.11,g);ell3(.09,.022,.03,0x2a1c12,0,1.815,.2,g)}
-if(o.head in shemagh){const cap=add(new THREE.SphereGeometry(.28,14,8,0,Math.PI*2,0,Math.PI/2),0xffffff,0,1.98,-.01,g);cap.material=shemagh[o.head];box(.5,.52,.06,0xffffff,0,1.78,-.23,g).material=shemagh[o.head];for(const x of[-.25,.25])box(.05,.45,.22,0xffffff,x,1.8,-.09,g).material=shemagh[o.head];for(const y of[2.1,2.16]){const t=add(new THREE.TorusGeometry(y>2.12?.19:.23,.028,6,18),0x141414,0,y,-.01,g);t.rotation.x=Math.PI/2}}
-else if(o.head==='abaya'){cyl(.29,.52,1.6,0x17161a,0,.95,-.03,g,14);const h=add(new THREE.SphereGeometry(.3,14,10,0,Math.PI*2,0,Math.PI*.55),0x17161a,0,1.95,-.05,g);h.rotation.x=-.35;box(.52,.5,.1,0x17161a,0,1.72,-.2,g)}
-else{const h=add(new THREE.SphereGeometry(.27,14,8,0,Math.PI*2,0,Math.PI*.45),o.head==='cap'?0x8a3b22:0x17100a,0,1.95,-.02,g);h.rotation.x=-.25;if(o.head==='cap')box(.3,.04,.2,0x8a3b22,0,2.05,.26,g)}
-const carry=box(.6,.26,.34,0xb5532f,0,1.15,.46,g);carry.visible=false;return{g,legs,arms,carry}}
-function pose(p,w,carry){const k=Math.sin(w)*.55;p.legs[0].rotation.x=k;p.legs[1].rotation.x=-k;p.arms[0].rotation.x=carry?-1.1:-k*.7;p.arms[1].rotation.x=carry?-1.1:k*.7}
+function person(o={robe:0xf1eee4,head:'red'},skin=0xc68a5e){const g=group(),robe=o.robe,top=robe??o.coat??o.shirt,pants=o.pants??0xd8d2c4,shoe=o.shoe??0x2a1f16,knees=[],elbows=[];
+const joint=(x,y,z,p)=>{const j=new THREE.Group();j.position.set(x,y,z);p.add(j);return j};
+const legs=[-.135,.135].map(x=>{const l=joint(x,.84,0,g),bag=o.wide?1.6:1;limb(.105*bag,.075*bag,.38,pants,l);const n=joint(0,-.38,0,l);knees.push(n);limb(.075*bag,.052,.38,pants,n);ell3(.082,.058,.165,shoe,0,-.43,.055,n);box(.15,.03,.3,0x15100c,0,-.475,.055,n);return l});
+if(robe!=null){lathe([[.34,0],[.31,.2],[.25,.55],[.22,.74],[.24,.9],[.27,1.02],[.23,1.11],[.09,1.16]],robe,0,.3,0,g).scale.z=.72;box(.022,.34,.02,0x9a948a,0,1.29,.19,g);for(let i=0;i<3;i++)ell3(.011,.011,.011,0x6b665c,0,1.4-i*.11,.205,g);const col=add(new THREE.TorusGeometry(.092,.022,8,18),robe,0,1.47,0,g);col.rotation.x=Math.PI/2}
+else{lathe([[.2,0],[.19,.12],[.225,.3],[.265,.46],[.24,.56],[.09,.62]],o.shirt,0,.88,0,g).scale.z=.68;ell3(.215,.13,.15,pants,0,.86,0,g);cyl(.202,.202,.06,0x241a10,0,.91,0,g,18).scale.z=.7;box(.07,.05,.02,0xc9a13b,0,.91,.145,g)}
+if(o.coat!=null){lathe([[.23,0],[.215,.14],[.245,.32],[.285,.48],[.255,.58],[.12,.64]],o.coat,0,.87,0,g).scale.z=.7;box(.1,.34,.02,o.shirt,0,1.29,.198,g);box(.045,.3,.022,o.tie??o.coat,0,1.27,.208,g);for(const x of[-.085,.085])box(.05,.36,.025,o.coat,x,1.3,.2,g).rotation.z=x*-2.2}
+if(o.bisht!=null){const b=add(new THREE.CylinderGeometry(.27,.42,1.16,22,1,true,.55,Math.PI*2-1.1),o.bisht,0,.87,0,g);b.material=b.material.clone();b.material.side=THREE.DoubleSide;b.scale.z=.8;for(const x of[-.14,.14])box(.028,1.05,.02,0xd4a72c,x,.92,x?.27:0,g).rotation.x=-.13}
+if(o.sash!=null){cyl(.235,.235,.17,o.sash,0,.98,0,g,18).scale.z=.74}
+if(o.num){box(.3,.05,.02,0xffffff,0,1.33,.185,g);box(.06,.2,.02,0xffffff,0,1.18,.175,g)}
+const arms=[-.31,.31].map(x=>{const a=joint(x,1.4,0,g),sl=o.bisht??top;ell3(.105,.09,.095,sl,x<0?.015:-.015,0,0,a);limb(.082,.064,.3,sl,a);const n=joint(0,-.3,0,a);elbows.push(n);limb(.062,.047,.27,o.short?skin:sl,n);
+ ell3(.042,.062,.026,skin,0,-.33,0,n);for(let i=0;i<4;i++)limb(.0105,.0095,.06,skin,joint(-.027+i*.018,-.375,0,n));limb(.014,.012,.05,skin,joint(x<0?.042:-.042,-.33,.012,n));a.rotation.z=x*.3;return a});
+cyl(.075,.088,.15,skin,0,1.53,0,g,14);const H=joint(0,-.1,0,g);
+ell3(.175,.215,.185,skin,0,1.9,0,H);ell3(.125,.085,.12,skin,0,1.775,.055,H);
+for(const x of[-.065,.065]){ell3(.031,.018,.014,0xf4f1ea,x,1.915,.17,H);ell3(.013,.014,.009,0x2a1a0e,x,1.915,.183,H);ell3(.038,.009,.018,skin,x,1.937,.173,H);box(.078,.016,.022,0x1c120a,x,1.958,.175,H).rotation.z=x*-1.2}
+for(const x of[-.176,.176]){ell3(.022,.05,.032,skin,x,1.89,-.005,H)}
+box(.028,.085,.03,skin,0,1.885,.182,H).rotation.x=-.25;ell3(.031,.024,.028,skin,0,1.848,.195,H);ell3(.047,.0085,.012,0x8a4a3c,0,1.793,.172,H);ell3(.04,.008,.012,0xa86a58,0,1.779,.17,H);
+if(o.beard!==false&&o.head!=='abaya'&&(robe!=null||o.beard)){const hc=o.beard??0x2a1c12;ell3(.128,.07,.1,hc,0,1.737,.082,H);ell3(.062,.014,.022,hc,0,1.815,.18,H);for(const x of[-.135,.135])ell3(.035,.11,.07,hc,x,1.82,.045,H)}
+const cap=(c,r,y,part,tilt,p=H)=>{const m=add(new THREE.SphereGeometry(r,20,12,0,Math.PI*2,0,Math.PI*part),c,0,y,-.012,p);m.rotation.x=tilt;return m};
+if(o.head in shemagh){const s=shemagh[o.head];cap(0xffffff,.212,1.955,.48,-.12).material=s;const back=add(new THREE.CylinderGeometry(.205,.29,.44,20,1,true,.95,Math.PI*2-1.9),0xffffff,0,1.74,-.02,H);back.material=s.clone();back.material.side=THREE.DoubleSide;back.scale.z=.85;
+ for(const y of[2.075,2.12]){const t=add(new THREE.TorusGeometry(y>2.1?.14:.175,.024,8,24),0x121212,0,y,-.018,H);t.rotation.x=Math.PI/2-.1}}
+else if(o.head==='abaya'){const a=add(new THREE.CylinderGeometry(.21,.46,1.5,24,1,true,.62,Math.PI*2-1.24),0x17161a,0,1.12,-.02,H);a.material=a.material.clone();a.material.side=THREE.DoubleSide;a.scale.z=.82;cap(0x17161a,.222,1.93,.55,-.38)}
+else if(o.head==='sidara'){const s=ell3(.13,.095,.205,0x17161a,0,2.085,0,H);box(.04,.02,.34,0x2c2a31,0,2.178,0,H);cap(0x17100a,.19,1.93,.5,-.35)}
+else if(o.head==='turban'){cap(0x3a3a44,.205,1.97,.5,-.1);for(let i=0;i<4;i++){const t=add(new THREE.TorusGeometry(.18-i*.018,.038,8,22),i%2?0x222228:0x8a8f96,0,2.0+i*.036,-.012,H);t.rotation.x=Math.PI/2+(i%2?.12:-.1)}}
+else if(o.head==='cap'){cap(o.capc??0x8a3b22,.198,1.975,.46,-.12);box(.24,.025,.17,o.capc??0x8a3b22,0,2.035,.215,H).rotation.x=.12;cap(0x17100a,.186,1.92,.58,-.55)}
+else{cap(0x17100a,.19,1.935,.5,-.42);ell3(.15,.06,.15,0x17100a,0,2.085,.035,H)}
+const carry=box(.56,.24,.32,0xb5532f,0,1.12,.42,g);carry.visible=false;return{g,legs,arms,knees,elbows,carry}}
+function pose(p,w,carry){const s=w?Math.sin(w):0,c=w?Math.cos(w):0;p.legs.forEach((l,i)=>{const d=i?-1:1;l.rotation.x=s*d*.55;l.rotation.z=0;p.knees[i].rotation.x=Math.max(0,-c*d)*.95+(w?.06:0)});
+ p.arms.forEach((a,i)=>{const d=i?-1:1;a.rotation.x=carry?-.75:-s*d*.6;p.elbows[i].rotation.x=carry?-.9:-.18-Math.max(0,s*d)*.55})}
 let P=person(SKINS[0]);
-function dress(){scene.remove(P.g);P=person(SKINS[S.skin]||SKINS[0]);[...$('skins').children].forEach((b,i)=>b.className=i===S.skin?'sel':'')}
+function dress(){scene.remove(P.g);P=person(SKINS[S.skin]||SKINS[0]);[...$('skins').children].forEach((b,i)=>b.className=(i<5?i:i+1)===S.skin?'sel':'')}
 
 const NPCS=[
  {n:'أبو حسين',o:{robe:0xd9d2c0,head:'red'},path:[[-20,2],[14,2]],say:['هلا عمي! الشغل عيب ماكو، شيل طابوق وتوكل.','البامية غالية هالأيام، ازرعها إذا عندك فلوس.']},
@@ -211,7 +224,7 @@ const birds=Array.from({length:7},(_,i)=>{const g=group();const w=[-1,1].map(s=>
 let smokeT=0,chirpT=4,stepT=0,clockA=0;
 function fx(dt,moving){clockA+=dt;
  if((smokeT-=dt)<0){smokeT=.25;puff(-18.6,1,-7,0xcfc8be,.8,3,.7)}
- if(moving&&(stepT-=dt)<0){stepT=.29;puff(S.x,.1,S.z,0xc9a672,.3,.6,1.6);SFX.step()}
+ if(moving&&(stepT-=dt)<0){stepT=.29;puff(S.x,.05,S.z,0xc9a672,.2,.4,.6)}
  for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.life-=dt;p.m.position.y+=p.vy*dt;p.m.scale.addScalar(p.grow*dt);p.m.material.opacity=.45*p.life/p.max;if(p.life<=0){scene.remove(p.m);p.m.material.dispose();puffs.splice(i,1)}}
  birds.forEach((b,i)=>{const a=b.a+clockA*.18;b.g.position.set(Math.cos(a)*b.r,b.y,-10+Math.sin(a)*b.r*.5);b.g.rotation.y=-a;const f=Math.sin(clockA*7+i)*.6;b.w[0].rotation.z=f;b.w[1].rotation.z=-f});
  if((chirpT-=dt)<0){chirpT=4+Math.random()*8;const x=S.animals;x.length&&S.farm&&near(FARMS[S.fl].cx,FARMS[S.fl].cz,9)?SFX[x[Math.random()*x.length|0].k]():SFX.bird()}

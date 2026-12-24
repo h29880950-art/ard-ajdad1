@@ -33,6 +33,10 @@ const Q=G.rooms[1];room(Q,4.4,0xeef2f4,0xc62828,0xcfd8dc,-1,'🏥 المستشف
 for(const k of[-1,1]){const m=new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.2),new THREE.MeshBasicMaterial({map:G.crescent,toneMapped:false,side:THREE.DoubleSide}));m.position.set(H0.x+k*4.5,3.6,H0.z-4.7);scene.add(m)}
 for(const dx of[-4.8,-2.4,2.4,4.8]){const x=H0.x+dx,z=H0.z+2.8;box(1.2,.35,2.4,0x9aa3ab,x,.5,z);box(1.15,.2,2.3,0xffffff,x,.75,z);box(.9,.18,.5,0xeef6ff,x,.93,z+.8);box(1.17,.08,1.3,0x3f8fb5,x,.9,z-.4);box(1.2,.9,.12,0x9aa3ab,x,.75,z+1.25);cyl(.03,.03,1.8,0xc0c6cc,x+.85,.9,z+.7);box(.22,.3,.1,0xbfe4f5,x+.85,1.8,z+.7);wallBox(x,z,1.2,2.4)}
 desk(H0.x+4,H0.z-1.6,2.6);const doc=person({shirt:0xf6f6f6,pants:0x2d3a55,head:'hair'});doc.g.position.set(H0.x+4,0,H0.z-.6);doc.g.rotation.y=Math.PI;sign('الاستعلامات',H0.x+4,2.8,H0.z-1.6).scale.set(2.2,.55,1);
+// ===== سكنات جديدة =====
+const cop=SKINS.findIndex(k=>k.n==='شرطة');Object.assign(SKINS[cop],{capc:0x23385c,shirt:0x2f4470,pants:0x1c2233,shoe:0x0d0d0f});
+for(const k of[{n:'شيخ العشيرة',robe:0xf1eee4,head:'white',bisht:0x3b2616},{n:'أفندي بغدادي',shirt:0xf4f1ea,coat:0x3a3f4b,pants:0x2e323c,tie:0x7c1f2b,head:'sidara',beard:false,shoe:0x140c08},{n:'زي كردي',shirt:0x8a7a5a,coat:0x6f6248,pants:0x6f6248,wide:true,sash:0x8f2430,head:'turban',tie:0x8a7a5a},{n:'أسود الرافدين',shirt:0x0a7a3d,pants:0xf2f2f2,short:true,num:true,head:'hair',shoe:0xf4f4f4},{n:'عباية عراقية',robe:0x1d1c22,head:'abaya'}]){const i=SKINS.push(k)-1,b=document.createElement('button');b.textContent=k.n;b.onclick=()=>{S.skin=i;dress();[...$('skins').children].forEach(e=>e.className=e===b?'sel':'');save()};if(S.skin===i)b.className='sel';$('skins').append(b)}
+dress();
 // ===== أزرار التفاعل الجديدة =====
 const at=(x,z,d=2)=>near(x,z,d),act=actions;
 actions=()=>{const A=act(),a=(label,fn,ok=true)=>A.unshift({label,fn,ok}),r=G.rank();
@@ -63,7 +67,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||!started)return;
  if(e.code==='KeyE'&&!e.repeat&&!busy())run(sel);if(e.code==='KeyT')cycle(1);
  if(e.code==='Space'){e.preventDefault();if(!e.repeat&&!busy())jump()}
  if(e.code==='KeyM'&&!e.repeat)toggleMap();if(e.code==='Escape'){big.style.display='none';G.close?.()}});
-const view0=view;view=(dt,m)=>{view0(dt,m);if(jy>0){if(S.view===0)cam.position.y+=jy;else P.g.position.y+=jy}};
+const view0=view;view=(dt,m)=>{view0(dt,m);if(G.mounted()){P.legs.forEach((l,i)=>{l.rotation.x=-1.25;l.rotation.z=i?.32:-.32;P.knees[i].rotation.x=1.3});P.arms.forEach((a,i)=>{a.rotation.x=-.55;P.elbows[i].rotation.x=-.7})}if(jy>0){if(S.view===0)cam.position.y+=jy;else P.g.position.y+=jy}};
 if(matchMedia('(pointer:coarse)').matches){const d=document.createElement('div');d.style.cssText='position:fixed;right:84px;bottom:200px;display:flex;flex-direction:column;gap:8px;z-index:3';document.body.append(d);for(const[t,f]of[['🦘',jump],['🏃',b=>{runOn=!runOn;b.style.background=runOn?'#1f6f78':''}],['📯',()=>G.call()],['🗺️',()=>toggleMap()]]){const b=document.createElement('button');b.textContent=t;b.style.cssText='width:52px;height:52px;border-radius:50%;font-size:20px;padding:0';b.onpointerdown=e=>{e.preventDefault();f(b)};d.append(b)}}
 // ===== الخريطة الكبيرة =====
 const PLACES=[['👮 مركز الشرطة',34,-1],['🛒 السوق',-8,0],['🏥 المستشفى',14,26],['🐎 الاسطبل',52,44],['🍢 مطعم بغداد',31,26],['⛲ الحديقة',20,45],['🏦 مكتب العقار',-19,9],['🏗️ موقع البنا',19,1],['🌾 المزارع',0,98],['🏠 حي البيوت',-28,40],['🏛️ زقورة أور',58,60]];
@@ -86,7 +90,7 @@ function toggleMap(){const open_=big.style.display!=='flex';big.style.display=op
 G.map=toggleMap;
 (function loop(now){const dt=Math.min((now-last)/1000||0,.1);last=now;const dx=S.x-px,dz=S.z-pz,d=Math.hypot(dx,dz),shift=keys.ShiftLeft||keys.ShiftRight||runOn;
  if(shift&&!G.mounted()&&d>.001&&d<1&&S.energy>5){walk2(dx*.7,dz*.7);S.energy=Math.max(0,S.energy-dt*.5)}px=S.x;pz=S.z;
- if(jy>0){vy-=13*dt;jy+=vy*dt;if(jy<=0){jy=0;vy=0;tone(90,.06,'triangle',.07,50)}}
+ if(jy>0){vy-=13*dt;jy+=vy*dt;if(jy<=0){jy=0;vy=0}}
  for(const b of beasts){if(b.go){b.w+=dt*7}const k=b.go?Math.sin(b.w)*.5:0;b.legs?.forEach((l,i)=>l.rotation.x=(i===1||i===2)?-k:k)}
  for(const r of G.rooms){const inside=Math.abs(S.x-r.x)<r.w/2+.3&&Math.abs(S.z-r.z)<r.d/2+.3;r.roof.forEach(m=>m.visible=!(inside&&S.view>0))}
  if(way&&near(way.x,way.z,3)){say('وصلت ✅');setWay(null)}

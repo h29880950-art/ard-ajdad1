@@ -18,7 +18,7 @@ function apply(c){
  if(c.t==='house'){const i=S.hl>=0?S.hl:free(HOUSES,'hl');if(i>=0){S.hl=i;S.house=4}}
  if(c.t==='animal')S.animals.push({k:c.v,g:0});
  if(c.t==='rank'){if(c.v&&!RANKS[c.v])return;S.rank=c.v;c={t:'cop',v:!!c.v}}
- if(c.t==='cop'){S.cop=c.v;S.skin=c.v?SKINS.length-1:0;dress()}
+ if(c.t==='cop'){S.cop=c.v;S.skin=c.v?SKINS.findIndex(k=>k.n==='شرطة'):0;dress()}
  if(c.t==='ban')S.banned=c.v;
  lots();hud(true);save();say('📢 وصلك تحديث')}
 function send(to,t,v){const c={id:Date.now()+Math.random(),to,t,v};if(to===pid)apply(c);else X_.cmds=[...X_.cmds.slice(-15),c]}

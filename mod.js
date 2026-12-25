@@ -122,30 +122,8 @@ setInterval(()=>{X_.rank=rankOf();for(const o of others)for(const c of o.cmds||[
  if(!X_.log.length&&S.log)X_.log=S.log;if(typeof S.banned==='number'&&Date.now()>S.banned)S.banned=false;ban.style.display=S.banned?'grid':'none';draw()},400);
 // ===== لا صوصوة =====
 SFX.bird=SFX.chick=()=>{};
-// ===== أسلحة تشتغل =====
-let held2=null,eq=null,cool=0;
-function equip(k){if(held2){hand.remove(held2);held2=null}eq=eq===k?null:k;if(!eq)return say('خليت السلاح');
- const g=held2=new THREE.Group();
- const metal=(c,r=.28)=>new THREE.MeshStandardMaterial({color:lin(c),roughness:r,metalness:.85}),wood=c=>new THREE.MeshStandardMaterial({color:lin(c),roughness:.55,map:grain});
- const put_=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m};
- const tube=(r1,r2,len,mat,y,z)=>{const m=put_(new THREE.CylinderGeometry(r1,r2,len,14),mat,0,y,z);m.rotation.x=-Math.PI/2;return m};
- // شكل جانبي ينسحب: u للأمام، v للأعلى
- const side=(pts,th,mat)=>{const sh=new THREE.Shape(pts.map(p=>new THREE.Vector2(...p)));const geo=new THREE.ExtrudeGeometry(sh,{depth:th,bevelEnabled:true,bevelSize:.004,bevelThickness:.004,bevelSegments:1,curveSegments:8});geo.translate(0,0,-th/2);geo.rotateY(Math.PI/2);return put_(geo,mat,0,0,0)};
- if(k==='sword'){side([[.2,.035],[.5,.05],[.75,.09],[.95,.17],[1.02,.23],[.98,.13],[.82,.04],[.6,-.005],[.2,-.012]],.012,metal(0xdfe6ee,.18));side([[.3,.02],[.7,.045],[.7,.058],[.3,.033]],.015,metal(0x9aa4b0));
-  put_(new THREE.BoxGeometry(.05,.19,.035),metal(0xc9972e,.35),0,.022,-.19);tube(.026,.028,.16,wood(0x3a1f10),.02,-.1);for(let i=0;i<4;i++)tube(.031,.031,.012,metal(0xc9972e,.35),.02,-.05-i*.033);put_(new THREE.SphereGeometry(.038,12,10),metal(0xc9972e,.35),0,.02,-.005)}
- else if(k==='mik'){tube(.024,.03,.62,wood(0x7a4e28),.05,-.36);for(let i=0;i<5;i++)tube(.032,.032,.015,wood(0x2a1a0e),.05,-.08-i*.04);put_(new THREE.SphereGeometry(.1,18,14),new THREE.MeshStandardMaterial({color:lin(0x141416),roughness:.35,metalness:.2}),0,.05,-.72)}
- else{side([[-.12,-.09],[-.1,.05],[.05,.055],[.16,.075],[.62,.075],[.62,.035],[.3,.02],[.17,.02],[.11,-.03],[.06,-.02],[.03,0]],.05,wood(0x6e3d1c));
-  side([[.62,.07],[.92,.07],[.92,.045],[.62,.042]],.04,wood(0x7a4621));tube(.015,.019,.62,metal(0x2b2f36),.097,-.92);tube(.024,.024,.34,metal(0x34383f),.095,-.33);tube(.021,.021,.025,metal(0x8b9097),.095,-.66);tube(.021,.021,.025,metal(0x8b9097),.095,-.9);
-  put_(new THREE.BoxGeometry(.07,.012,.012),metal(0xaab0b8),.05,.1,-.27);put_(new THREE.SphereGeometry(.016,10,8),metal(0xaab0b8),.09,.095,-.27);put_(new THREE.BoxGeometry(.012,.03,.012),metal(0x111111),0,.128,-1.2);put_(new THREE.BoxGeometry(.03,.022,.02),metal(0x111111),0,.125,-.55);
-  const tg=put_(new THREE.TorusGeometry(.028,.005,6,14),metal(0x222428),0,.0,-.22);tg.rotation.y=Math.PI/2}
- g.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.depthTest=false;o.renderOrder=10}});hand.add(g);say(WP[k][0]+' بإيدك: كليك أو F للضرب')}
-function hurt(){audio();const gun=eq==='brno';if(gun){tone(180,.25,'sawtooth',.3,40);puff(S.x-Math.sin(yaw),1.6,S.z-Math.cos(yaw),0xdddddd,.6,.6,2)}else tone(500,.14,'triangle',.15,120)}
-function attack(){if(!eq||!started||Date.now()<cool||panel.style.display==='block'||inv.style.display==='grid')return;cool=Date.now()+(eq==='brno'?900:450);hurt();
- const base=hand.rotation.x;hand.rotation.x=base+(eq==='brno'?.25:-.9);setTimeout(()=>hand.rotation.x=base,140);
- const fx=-Math.sin(yaw),fz=-Math.cos(yaw),range=eq==='brno'?30:3;
- for(const o of others){const dx=o.x-S.x,dz=o.z-S.z,d=Math.hypot(dx,dz);if(d<range&&(dx*fx+dz*fz)/(d||1)>(eq==='brno'?.97:.6)){send(o.id,'hit',eq==='brno'?50:eq==='sword'?34:20);say('صبت '+(o.name||'لاعب'));break}}}
-addEventListener('mousedown',e=>{if(e.button===0&&document.pointerLockElement===cv)attack()});
-addEventListener('keydown',e=>{if(e.code==='KeyF'&&e.target.tagName!=='INPUT')attack()});
+// ===== السلاح (التفاصيل بملف guns.js) =====
+let eq=null;G.onEq=v=>eq=v;const equip=k=>G.equip(k),holster=()=>G.holster?.();
 let hp=100,hpAt=0;
 G.heal=()=>{hp=100};G.close=()=>{panel.style.display='none';inv.style.display='none'};
 const apply0=apply;apply=c=>{if(G.adminApply?.(c))return;if(c.t==='item'){if(typeof c.v?.k!=='string'||!G.addItem(c.v.k,c.v.n))return;save();hud(true);return say('🎁 وصلك غرض')}
@@ -191,15 +169,9 @@ setInterval(()=>{if(!started)return;if(S.food==null){S.food=S.water=100;put('م�
  needs.innerHTML=[['🍞 الأكل',S.food,'#ff9f1c'],['💧 الماي',S.water,'#2ec4ff']].map(([n,v,c])=>'<div>'+n+' '+Math.round(v)+'%</div><div style="height:6px;background:#444;border-radius:4px"><div style="height:6px;border-radius:4px;width:'+v+'%;background:'+c+'"></div></div>').join('')},1000);
 // ===== أصوات حقيقية =====
 function noise(dur,freq,vol,type='lowpass',delay=0){if(!AC)return;const b=AC.createBuffer(1,AC.sampleRate*dur,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**3;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type=type;f.frequency.value=freq;g.gain.value=vol;s.connect(f);f.connect(g);g.connect(master);s.start(AC.currentTime+delay)}
-hurt=()=>{audio();if(eq==='brno'){noise(.5,2500,.9);noise(1.1,300,.7);noise(.08,3000,.3,'highpass',.55);noise(.08,2000,.3,'highpass',.72);puff(S.x-Math.sin(yaw),1.65,S.z-Math.cos(yaw),0xdddddd,.6,.5,2)}
- else if(eq==='sword'){noise(.22,3500,.5,'bandpass');tone(2600,.3,'triangle',.04,2400,.08)}else{noise(.2,700,.5,'bandpass');noise(.18,160,.9,'lowpass',.1)}};
 function chew(){}
 function gulp(){}
-// ===== مسكة السلاح =====
-const equip0=equip;equip=k=>{equip0(k);arm.visible=!eq;if(!held2)return;const skin=0xc68a5e,sleeve=arm.children[0].material.color.getHex(),grip=(x,y,z)=>{box(.11,.11,.1,skin,x,y,z,held2);for(let i=0;i<4;i++)box(.12,.022,.02,0xb57a50,x,y+.04-i*.027,z-.055,held2);const a=box(.13,.13,.45,0xffffff,x+.09,y-.11,z+.26,held2);a.material=new THREE.MeshStandardMaterial({color:sleeve});a.rotation.set(.38,.3,0)};
- grip(0,.05,-.13);if(eq==='brno'){grip(-.02,.02,-.6);}
- held2.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.depthTest=false;o.renderOrder=10}})};
-const holster=()=>{if(eq)equip(eq)};
+// ===== خلي السلاح =====
 addEventListener('keydown',e=>{if(e.code==='KeyX'&&e.target.tagName!=='INPUT')holster()});
 el('button','','✋',$('tools')).onclick=holster;
 // ===== أكل بحركة =====
@@ -243,7 +215,7 @@ el('style','',`@media(pointer:coarse){#tools{display:grid!important;grid-templat
 bar.id='bar';
 const touch=el('div','position:fixed;right:12px;bottom:200px;display:flex;flex-direction:column;gap:8px;z-index:3','');
 const tbtn=(t,f)=>{const b=el('button','width:62px;height:62px;border-radius:50%;font-size:24px;display:none;padding:0',t,touch);b.onpointerdown=e=>{e.preventDefault();audio();f()};return b};
-const hitB=tbtn('⚔️',attack),sipB=tbtn('🥤',()=>{S.water=full(S.water+45);say('🥤 شربت من الشط')});
+const hitB=tbtn('⚔️',()=>G.attack()),sipB=tbtn('🥤',()=>{S.water=full(S.water+45);say('🥤 شربت من الشط')});
 setInterval(()=>{hitB.style.display=eq?'block':'none';sipB.style.display=started&&S.z<-17?'block':'none'},250);
 // الاسم واللبس مرة وحدة بس
 $('start').addEventListener('click',()=>{S.ready=true;save()});

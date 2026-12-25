@@ -19,7 +19,7 @@ const TAX=.05;
 function sell(k,n){n=Math.min(n,S.bag[k]||0);if(n<1)return;let gross=0,sup=supply(k);for(let i=0;i<n;i++)gross+=priceAt(k,sup+i);
  const tax=Math.round(gross*TAX);S.money+=gross-tax;S.taxDue=(S.taxDue||0)+tax;S.mk={...S.mk,[k]:[left((S.mk||{})[k])+n,Date.now()]};G.X.mk=S.mk;take(k,n);say('بعت '+n+' '+k+' بـ '+fmt(gross-tax)+' (ضريبة '+fmt(tax)+')')}
 G.price=price;G.sell=sell;
-setInterval(()=>{if(!started)return;G.X.mk=S.mk||{};G.X.boat=!!boat;
+setInterval(()=>{if(!started)return;G.X.mk=S.mk||{};
  if(S.taxDue>0){if(S.rank==='minister'){S.vault=(S.vault||0)+S.taxDue;S.taxDue=0}else{const m=G.others().find(o=>o.rank==='minister');if(m)G.send(m.id,'tax',S.taxDue);S.taxDue=0}save()}},20000);
 const trend=k=>{const now=price(k),base=PRICE[k];return now>base*1.04?'<span style="color:#5dff9b">▲ غالي</span>':now<base*.93?'<span style="color:#ff6b6b">▼ رخيص</span>':'<span style="color:#aaa">● عادي</span>'};
 const shop0=renderShop;renderShop=()=>{if(tab!=='sell')return shop0();$('items').replaceChildren();[...$('tabs').children].forEach(b=>b.className=b.dataset.t==='sell'?'sel':'');$('shopTitle').textContent='🛒 سوق الأجداد · '+fmt(S.money);
@@ -66,6 +66,7 @@ function board(){if(G.mounted())return say('انزل من الحصان أول');
 function unboard(msg){if(!boat)return;scene.remove(boat);boat=null;S.x=PX;S.z=-24;say(msg||'رجعت للرصيف')}
 const die0=G.die;G.die=why=>{if(boat){scene.remove(boat);boat=null}die0(why)};
 const theirs=new Map();
+setInterval(()=>{G.X.boat=!!boat},300);
 const view0=view;view=(dt,m)=>{view0(dt,m);
  if(boat){boat.position.set(S.x,Math.sin(performance.now()/600)*.03,S.z);if(Math.abs(Math.sin(yaw))>0)boat.rotation.y=Math.PI/2;if(S.view===0)cam.position.y-=.35;else{P.g.position.y-=.34;P.legs.forEach(l=>l.rotation.x=-1.45);P.knees.forEach(k=>k.rotation.x=1.3)}}
  else if(onPier(S.x,S.z)&&S.z<-18.8){if(S.view===0)cam.position.y+=.24;else P.g.position.y+=.24}

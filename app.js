@@ -8,6 +8,7 @@ const ID='ardajdad-server-main',MAX=10;let seen=0,timer=0,sent=0;
 function relay(){if(!isHost)return;sent=Date.now();const all=[...players];if(me.id)all.push([peer.id,me]);for(const c of conns.values())if(c.open)c.send({all:all.filter(([id])=>id!==c.peer)})}
 const room={presence(p){Object.assign(me,JSON.parse(JSON.stringify(p)),window.modExtra);if(isHost)relay();else if(host?.open)host.send({me})},onPeers(f){listener=f;show()}};
 window.claude={use:async n=>n==='room'?room:null};
+window.netPeer=()=>peer;
 function reset(){clearTimeout(timer);const old=peer;peer=host=null;isHost=false;conns.clear();players.clear();old?.destroy();show()}
 const opts=()=>window.PEER_OPTS||{};
 function retry(msg,ms){reset();status(msg);timer=setTimeout(start,ms??1000+Math.random()*3000)}

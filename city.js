@@ -70,11 +70,11 @@ let mine=null,kind=null,px=S.x,pz=S.z,gallop=0,clop=0,last=performance.now();
 const rideKind=()=>S.horse&&S.horses?.includes(S.horse)?S.horse:S.cop?'kuhail':null;
 let free=null,coming=false;
 const park=()=>{if(free){scene.remove(free.g);free=null}coming=false};
-function dismount(keep=true){if(mine){if(keep){park();free=mine;free.kind=kind;free.g.position.set(S.x+1.1,0,S.z)}else scene.remove(mine.g);mine=null;kind=null}delete G.X.horse;gallop=0}
+function dismount(keep=true){if(mine){if(keep){park();free=mine;free.kind=kind;free.g.position.set(S.x+1.1,0,S.z)}else scene.remove(mine.g);mine=null;kind=null}G.X.horse=null;gallop=0}
 function mount(){const k=free?free.kind:rideKind();if(!k)return say('ما عندك حصان، اشتريه من الاسطبل بالداون تاون');if(insideAny())return say('ما يصير تركب داخل البناية');if(free){mine=free;free=null;coming=false}else mine=horseModel(HORSES[k].c,HORSES[k].m);kind=k;G.X.horse=k;heading=S.view===0?yaw+Math.PI:P.g.rotation.y;speed=0;want=null;mine.g.rotation.set(0,heading,0);say('ركبت '+HORSES[k].n)}
 G.ride=()=>mine?dismount():mount();G.mount=mount;G.mounted=()=>!!mine;G.free=()=>free;
 function whistle(){audio();tone(900,.22,'sine',.09,1900);tone(1500,.3,'sine',.09,1100,.26)}
-function neigh(){for(let i=0;i<7;i++)tone(950-i*75,.09,'sawtooth',.025,780-i*75,i*.085)}
+function neigh(){}
 G.call=()=>{const k=rideKind();if(!k)return say('ما عندك حصان، اشتريه من الاسطبل');if(mine)return say('إنت راكبه هسه');whistle();if(insideAny())return say('اطلع من البناية حتى يجيك');if(!free||free.kind!==k){park();free=horseModel(HORSES[k].c,HORSES[k].m);free.kind=k;free.g.position.set(S.x+Math.sin(yaw)*18,0,S.z+Math.cos(yaw)*18)}
  else if(Math.hypot(free.g.position.x-S.x,free.g.position.z-S.z)>40)free.g.position.set(S.x+Math.sin(yaw)*22,0,S.z+Math.cos(yaw)*22);coming=true;setTimeout(neigh,600)};
 function gait(h,dt,speed){const run=speed>9,trot=!run&&speed>3.5;
@@ -106,12 +106,12 @@ G.die=why=>{dismount();S.x=HOSP.x-3;S.z=33;dismount(false);park();S.food=S.water
 // ===== الوظائف =====
 const JOBS={brick:'🧱 عامل بناء',deliver:'🛵 دليفري',fish:'🎣 صياد سمچ',clean:'🧹 عامل بلدية',water:'🏺 سقّا'};
 const done=k=>(S.xp||{})[k]||0,level=k=>Math.min(5,1+Math.floor(done(k)/5));
-function earn(k,base){const v=Math.round(base*(1+.15*(level(k)-1))/250)*250,l=level(k);S.money+=v;S.xp={...S.xp,[k]:done(k)+1};say(level(k)>l?'⭐ صعدت مستوى '+level(k)+' بشغل '+JOBS[k]:'عاشت إيدك! +'+fmt(v));return v}
+function earn(k,base){const v=Math.round(base*(1+.1*(level(k)-1))/50)*50,l=level(k);S.money+=v;S.xp={...S.xp,[k]:done(k)+1};say(level(k)>l?'⭐ صعدت مستوى '+level(k)+' بشغل '+JOBS[k]:'عاشت إيدك! +'+fmt(v));return v}
 const SPOTS=[['بيت أبو حسين',-22,-4],['موقع البنا',19,1],['الدلال',-19,10],['المستشفى',14,25],['مركز الشرطة',34,-1],['حي البيوت',-28,40],['شارع الرشيد',27,64],['المزارع',8,99],['ملوية سامراء',42,65]];
 const beam=cyl(.35,.35,12,0xffd21f,0,6,0);beam.material=new THREE.MeshBasicMaterial({color:0xffd21f,transparent:true,opacity:.35,depthWrite:false});beam.castShadow=false;
-let order=null,fishing=false,trash=[],bucket=false;
+let order=null,trash=[],bucket=false;
 const clearTrash=()=>{trash.forEach(t=>scene.remove(t));trash=[]};
-function brickPay(){earn('brick',4000)}
+function brickPay(){earn('brick',1200)}
 // ===== العقارات =====
 const owner=id=>G.others().find(o=>o.props?.includes(id))?.name;
 function house(){return HOUSE.slice(0,S.house).reduce((t,h)=>t+h.c,0)}
@@ -122,19 +122,18 @@ function estate(){const rows=[];for(const p of PROPS){const has=S.props?.[p.id]!
  G.panel('🏦 مكتب العقار',rows)}
 function done_(){save();hud(true);lots();estate()}
 function stable(){G.panel('🐎 اسطبل الفرسان',Object.entries(HORSES).map(([k,h])=>{const has=S.horses?.includes(k);return[h.n+' · سرعته '+h.sp+'×',has?[[S.horse===k?'✅ مختار':'اختاره',()=>{dismount();S.horse=k;save();stable()}],['بيع ('+fmt(h.price*.6)+')',()=>{dismount();S.horses=S.horses.filter(x=>x!==k);if(S.horse===k)S.horse=S.horses[0];S.money+=h.price*.6;save();hud(true);stable()}]]:[['اشتري ('+fmt(h.price)+')',()=>{if(pay(h.price)){S.horses=[...(S.horses||[]),k];S.horse=k;save();hud(true);stable();say('مبروك الحصان! اضغط G أو 🐎 حتى تركبه')}}]]]}))}
-function jobsPanel(){G.panel('💼 وظائفك (تگدر تشتغلها كلها)',[['🧱 عامل بناء: كدس الطابوق يمين السوق',[]],['🛵 دليفري: استلم من مطعم بغداد',[]],['🎣 صياد: ارمِ الصنارة عند الشط',[]],['🧹 بلدية: استلم من الحديقة',[]],['🏺 سقّا: ترس من النافورة وودّي للجايخانة',[]]].map(([t,b],i)=>{const k=Object.keys(JOBS)[i];return[t+' · مستوى '+level(k)+' (خلصت '+done(k)+')',b]}))}
+function jobsPanel(){G.panel('💼 وظائفك (تگدر تشتغلها كلها)',[['🧱 عامل بناء: كدس الطابوق يمين السوق',[]],['🛵 دليفري: استلم من مطعم بغداد',[]],['🎣 صياد: روح لمرسى الصيادين (غرب الشط)',[]],['🧹 بلدية: استلم من الحديقة',[]],['🏺 سقّا: ترس من النافورة وودّي للجايخانة',[]]].map(([t,b],i)=>{const k=Object.keys(JOBS)[i];return[t+' · مستوى '+level(k)+' (خلصت '+done(k)+')',b]}))}
 el('button','💼',jobsPanel);
 // ===== أزرار الفعل =====
 const act0=actions;actions=()=>{const A=act0(),a=(label,fn,ok=true)=>A.unshift({label,fn,ok});
- const brick=A.find(x=>x.label.startsWith('سلّم الطابوكة'));if(brick){brick.label='سلّم الطابوكة ('+fmt(Math.round(4000*(1+.15*(level('brick')-1))/250)*250)+')';brick.fn=()=>{S.brick=false;brickPay()}}
- if(near(31,27.5,3)){if(!order)a('🛵 خذ طلب توصيل',()=>{const s=SPOTS[Math.random()*SPOTS.length|0];order={n:s[0],x:s[1],z:s[2],pay:1500+Math.hypot(s[1]-31,s[2]-27)*70};say('ودّي الطلب إلى '+order.n+' (العمود الأصفر)')});a('🍢 اشتري كباب ('+fmt(6000)+')',()=>{if(pay(6000)){put('كباب');say('الكباب بالحقيبة I')}},S.money>=6000)}
+ const brick=A.find(x=>x.label.startsWith('سلّم الطابوكة'));if(brick){brick.label='سلّم الطابوكة ('+fmt(Math.round(1200*(1+.1*(level('brick')-1))/50)*50)+')';brick.fn=()=>{S.brick=false;S.brickAt=Date.now()+15000;brickPay()}}
+ if(near(31,27.5,3)){if(!order)a('🛵 خذ طلب توصيل',()=>{const s=SPOTS[Math.random()*SPOTS.length|0];order={n:s[0],x:s[1],z:s[2],pay:1000+Math.hypot(s[1]-31,s[2]-27)*40};say('ودّي الطلب إلى '+order.n+' (العمود الأصفر)')});a('🍢 اشتري كباب ('+fmt(4000)+')',()=>{if(pay(4000)){put('كباب');say('الكباب بالحقيبة I')}},S.money>=4000)}
  if(order&&near(order.x,order.z,3))a('🛵 سلّم الطلب',()=>{earn('deliver',order.pay);order=null});
- if(S.z<-17)a('🥤 اشرب من الشط',()=>{S.water=Math.min(100,(S.water??100)+45);tone(190,.09,'sine',.07,95);say('شربت')});
- if(S.z<-17&&!fishing)a('🎣 ارمِ الصنارة',()=>{fishing=true;say('استنى السمچة...');const x=S.x;setTimeout(()=>{fishing=false;if(Math.abs(S.x-x)>3||S.z>-16)return say('تحركت وطارت السمچة');if(Math.random()<(S.bag['صنارة محترفة']?.92:.7)){put('سمچ');S.xp={...S.xp,fish:done('fish')+1};if(Math.random()<.1*level('fish'))put('سمچ');say('🐟 صدت سمچ! بيعه أو اطبخه مسگوف')}else say('فلتت، جرب مرة ثانية');save();hud(true)},6000)});
+ if(S.z<-17)a('🥤 اشرب من الشط',()=>{S.water=Math.min(100,(S.water??100)+45);say('شربت')});
  if(!trash.length&&near(FX,FZ,6))a('🧹 استلم شغل البلدية',()=>{trash=Array.from({length:6},()=>{const x=6+Math.random()*60,z=[24,38,45,59,62][Math.random()*5|0]+Math.random();const b=ball(.3,0x333a2e,x,.25,z);ball(.12,0xffd21f,0,.6,0,b);return b});say('لمّ 6 أكياس زبل من الداون تاون')});
- const t=trash.find(t=>near(t.position.x,t.position.z,1.8));if(t)a('🧹 شيل الزبل',()=>{scene.remove(t);trash.splice(trash.indexOf(t),1);S.money+=750;if(!trash.length)earn('clean',4000);else say('+750 د.ع، باقي '+trash.length)});
+ const t=trash.find(t=>near(t.position.x,t.position.z,1.8));if(t)a('🧹 شيل الزبل',()=>{scene.remove(t);trash.splice(trash.indexOf(t),1);S.money+=300;if(!trash.length)earn('clean',2000);else say('+300 د.ع، باقي '+trash.length)});
  if(!bucket&&near(FX,FZ,4.5))a('🏺 ترس الجرّة',()=>{bucket=true;say('ودّي الماي للجايخانة (يسار السوق)')});
- if(bucket&&near(-15,-1,3))a('🏺 سلّم الماي',()=>{bucket=false;earn('water',3500)});
+ if(bucket&&near(-15,-1,3))a('🏺 سلّم الماي',()=>{bucket=false;earn('water',2000)});
  if(near(SX,45,7))a('🐎 الاسطبل',stable);
  if(near(-19,8,3))a('🏦 مكتب العقار',estate);
  if(PROPS.some(p=>near(p.x,p.z-4,3.5)))a('🏦 شراء وبيع العقار',estate);
@@ -158,10 +157,10 @@ setInterval(()=>{if(!started)return;
   if(speed>.05){const ox=S.x,oz=S.z;G.own=true;walk2(Math.sin(heading)*speed*dt,Math.cos(heading)*speed*dt);G.own=false;if(Math.hypot(S.x-ox,S.z-oz)<speed*dt*.35)speed*=.6}else speed=0;
   mine.g.rotation.y=heading;const before=mine.phase;gait(mine,dt,speed);mine.g.position.x=S.x;mine.g.position.z=S.z;
   // وقع الحوافر على الأرض
-  if(speed>.6){const beat=speed>9?Math.PI*2/3:speed>3.5?Math.PI:Math.PI/2;if(Math.floor(mine.phase/beat)!==Math.floor(before/beat))tone(120+Math.random()*40,.045,'triangle',speed>9?.08:.05,55)}
+  if(speed>.6){const beat=speed>9?Math.PI*2/3:speed>3.5?Math.PI:Math.PI/2;if(Math.floor(mine.phase/beat)!==Math.floor(before/beat))puff(S.x,.05,S.z,0xc9a672,.2,.4,.6)}
   if(insideAny())dismount()}
  px=S.x;pz=S.z;
- if(free){const q=free.g.position,fx=S.x-q.x,fz=S.z-q.z,m=Math.hypot(fx,fz);let v=0;if(coming){if(m>2.2){v=11;q.x+=fx/m*v*dt;q.z+=fz/m*v*dt;free.g.rotation.y=Math.atan2(fx,fz);if((clop-=dt)<0){clop=.18;tone(160,.05,'square',.05,70)}}else{coming=false;say('وصل حصانك، اضغط E حتى تركب')}}gait(free,dt,v)}
+ if(free){const q=free.g.position,fx=S.x-q.x,fz=S.z-q.z,m=Math.hypot(fx,fz);let v=0;if(coming){if(m>2.2){v=11;q.x+=fx/m*v*dt;q.z+=fz/m*v*dt;free.g.rotation.y=Math.atan2(fx,fz);if((clop-=dt)<0){clop=.18;puff(q.x,.05,q.z,0xc9a672,.2,.4,.6)}}else{coming=false;say('وصل حصانك، اضغط E حتى تركب')}}gait(free,dt,v)}
  const seen=new Set();for(const o of G.others()){if(!HORSES[o.horse])continue;seen.add(o.id);let h=theirs.get(o.id);if(!h){h=horseModel(HORSES[o.horse].c,HORSES[o.horse].m);h.g.position.set(o.x,0,o.z);theirs.set(o.id,h)}const q=h.g.position,ox=o.x-q.x,oz=o.z-q.z,m=Math.hypot(ox,oz);q.x+=ox*Math.min(1,dt*8);q.z+=oz*Math.min(1,dt*8);if(m>.1)h.g.rotation.y=Math.atan2(ox,oz);h.v=(h.v||0)*.9+Math.min(16,m*8)*.1;gait(h,dt,h.v);h.g.position.x=q.x;h.g.position.z=q.z}
  for(const[id,h]of theirs)if(!seen.has(id)){scene.remove(h.g);theirs.delete(id)}
  beam.visible=!!order;if(order)beam.position.set(order.x,6,order.z);

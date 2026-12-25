@@ -62,7 +62,7 @@ button.off{background:#a99b85;border-color:#7c715f}
 <div id="intro"><div class="box">
 <img src="icon-512.png" alt="" style="width:120px;border-radius:20px"><h1>أرض الأجداد</h1>
 <p>رجعت للقرية وجيبك فارغ. اشتغل بنقل الطابوق، اشتري مزرعة، ازرع، ربّي حلالك، وابني بيتك.</p>
-<p><b>الحركة:</b> الأسهم أو WASD أو الدائرة باللمس<br><b>النظر:</b> اسحب الشاشة أو حرّك الماوس<br><b>التفاعل:</b> E (العجلة للاختيار) · <b>ركض:</b> Shift · <b>قفز:</b> مسافة<br><b>الحصان:</b> H · <b>الخريطة:</b> M · <b>الحقيبة:</b> I · <b>الأغراض:</b> 1-5</p>
+<p><b>الحركة:</b> الأسهم أو WASD أو الدائرة باللمس<br><b>النظر:</b> اسحب الشاشة أو حرّك الماوس<br><b>التفاعل:</b> E (العجلة للاختيار) · <b>ركض:</b> Shift · <b>قفز:</b> مسافة<br><b>الحصان:</b> H · <b>الخريطة:</b> M · <b>الحقيبة:</b> I · <b>الشات:</b> T · <b>الكلام:</b> V · <b>الأغراض:</b> 1-5</p>
 <input id="name" maxlength="14" placeholder="اكتب اسمك" aria-label="اسمك">
 <p><b>اختار لبسك:</b></p><div id="skins"></div>
 <button id="start">يلا نبدي</button> <button id="reset" class="off">لعبة جديدة</button>
@@ -72,8 +72,8 @@ button.off{background:#a99b85;border-color:#7c715f}
 <script src="app.js"></script>
 <script>
 const $=i=>document.getElementById(i);
-const CROPS={wheat:{n:'حنطة',seed:1000,sell:2000,t:60,c:0xe0b83a},tom:{n:'طماطة',seed:2000,sell:4500,t:100,c:0xd93a2b},okra:{n:'بامية',seed:4000,sell:9000,t:160,c:0x3f8f3a}};
-const ANIMALS={chick:{n:'دجاجة',p:'بيض',price:15000,sell:1500,t:60,max:6},sheep:{n:'طلي',p:'حليب غنم',price:45000,sell:5000,t:90,max:4},cow:{n:'هايشة',p:'حليب',price:110000,sell:12000,t:120,max:3}};
+const CROPS={wheat:{n:'حنطة',seed:500,sell:1500,t:60,c:0xe0b83a},tom:{n:'طماطة',seed:1200,sell:3200,t:100,c:0xd93a2b},okra:{n:'بامية',seed:2500,sell:7000,t:160,c:0x3f8f3a}};
+const ANIMALS={chick:{n:'دجاجة',p:'بيض',price:15000,sell:600,t:60,max:6},sheep:{n:'طلي',p:'حليب غنم',price:45000,sell:3000,t:90,max:4},cow:{n:'هايشة',p:'حليب',price:110000,sell:7000,t:120,max:3}};
 const HOUSE=[{n:'الأساس',c:40000},{n:'الحيطان',c:70000},{n:'السقف',c:90000},{n:'الطارمة والباب',c:60000}];
 const fresh=()=>({money:0,brick:false,farm:false,house:0,crop:'wheat',plots:Array(9).fill(null),animals:[],bag:{},palms:{},done:false,seeds:{},energy:100,off:0,fl:-1,hl:-1,name:'',skin:0,view:0,mute:false,x:0,z:4,clock:0});
 let S=fresh();
@@ -210,7 +210,7 @@ let AC,master;
 function audio(){if(AC){AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=S.mute?0:1;master.connect(AC.destination);
 }catch(e){}}
 function tone(f,t=.1,type='sine',vol=.12,to=f,delay=0){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+delay;o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to,n+t);g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g);g.connect(master);o.start(n);o.stop(n+t)}
-const SFX={coin(){tone(880,.12,'triangle');tone(1320,.2,'triangle',.12,1320,.09)},pop(){tone(300,.12,'sine',.18,620)},water(){for(let i=0;i<7;i++)tone(500+Math.random()*700,.07,'sine',.07,250,i*.05)},step(){tone(110,.06,'triangle',.09,55)},
+const SFX={coin(){tone(880,.12,'triangle');tone(1320,.2,'triangle',.12,1320,.09)},pop(){tone(300,.12,'sine',.18,620)},water(){tone(520,.08,'sine',.05,380)},step(){tone(110,.06,'triangle',.09,55)},
  chick(){tone(650,.08,'square',.04,900);tone(600,.1,'square',.04,450,.12)},sheep(){for(let i=0;i<5;i++)tone(330,.08,'sawtooth',.05,300,i*.08)},cow(){tone(140,.9,'sawtooth',.07,100)},bird(){const f=2200+Math.random()*900;for(let i=0;i<3;i++)tone(f,.08,'sine',.035,f*1.35,i*.12)}};
 
 // زرع بري وقصب
@@ -227,7 +227,6 @@ function fx(dt,moving){clockA+=dt;
  if(moving&&(stepT-=dt)<0){stepT=.29;puff(S.x,.05,S.z,0xc9a672,.2,.4,.6)}
  for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.life-=dt;p.m.position.y+=p.vy*dt;p.m.scale.addScalar(p.grow*dt);p.m.material.opacity=.45*p.life/p.max;if(p.life<=0){scene.remove(p.m);p.m.material.dispose();puffs.splice(i,1)}}
  birds.forEach((b,i)=>{const a=b.a+clockA*.18;b.g.position.set(Math.cos(a)*b.r,b.y,-10+Math.sin(a)*b.r*.5);b.g.rotation.y=-a;const f=Math.sin(clockA*7+i)*.6;b.w[0].rotation.z=f;b.w[1].rotation.z=-f});
- if((chirpT-=dt)<0){chirpT=4+Math.random()*8;const x=S.animals;x.length&&S.farm&&near(FARMS[S.fl].cx,FARMS[S.fl].cz,9)?SFX[x[Math.random()*x.length|0].k]():SFX.bird()}
  waterTex.offset.x=clockA*.02}
 const beasts=[];
 function beast(type,F){const g=group(F.cx-3+Math.random()*6,F.cz-3+Math.random()*6),legs=[];
@@ -257,12 +256,13 @@ let msgT=0;const say=t=>{$('msg').textContent=t;$('msg').style.display='block';m
 const near=(x,z,d=2.2)=>Math.hypot(S.x-x,S.z-z)<d;
 const pay=n=>{if(S.money<n){say('ما عندك فلوس كافية، تحتاج '+fmt(n));return false}S.money-=n;return true};
 const put=(k,n=1)=>S.bag[k]=(S.bag[k]||0)+n;
-const PRICE={تمر:1000};Object.values(CROPS).forEach(c=>PRICE[c.n]=c.sell);Object.values(ANIMALS).forEach(a=>PRICE[a.p]=a.sell);
+const PRICE={تمر:500};Object.values(CROPS).forEach(c=>PRICE[c.n]=c.sell);Object.values(ANIMALS).forEach(a=>PRICE[a.p]=a.sell);
 
 function actions(){const A=[],a=(label,fn,ok=true)=>A.push({label,fn,ok});
- if(!S.brick&&near(8,-2.6,3))a('شيل طابوكة',()=>{S.brick=true;say('وديها لموقع البنا')});
- if(S.brick&&near(19,-1,3.2))a('سلّم الطابوكة (+4,000)',()=>{S.brick=false;S.money+=4000;say('عاشت إيدك!')});
- for(const p of PALMS)if(near(p.x,p.z,1.8)&&(S.palms[p.i]||0)<=S.clock)a('لكّط تمر',()=>{put('تمر',3);S.palms[p.i]=S.clock+60;say('لكطت 3 تمر، بيعه بالسوق')});
+ const rest=Math.ceil(((S.brickAt||0)-Date.now())/1000);
+ if(!S.brick&&near(8,-2.6,3))rest>0&&rest<=15?a('استنى البنا ('+rest+' ثانية)',()=>{},false):a('شيل طابوكة',()=>{S.brick=true;say('وديها لموقع البنا')});
+ if(S.brick&&near(19,-1,3.2))a('سلّم الطابوكة (+1,200)',()=>{S.brick=false;S.money+=1200;S.brickAt=Date.now()+15000;say('عاشت إيدك!')});
+ for(const p of PALMS)if(near(p.x,p.z,1.8)&&(S.palms[p.i]||0)<=S.clock)a('لكّط تمر',()=>{put('تمر',2);S.palms[p.i]=S.clock+90;say('لكطت 2 تمر، بيعه بالسوق')});
  if(near(-8,0,4))a('🛒 افتح السوق',()=>openShop('sell'));
  const F=FARMS[S.fl],fi=FARMS.findIndex(f=>near(f.mx,f.mz,6));
  if(!S.farm&&fi>=0){const o=ownerOf('fl',fi);a(o?'هاي مزرعة '+o:'اشتري هاي المزرعة ('+fmt(60000)+')',()=>{if(!o&&pay(60000)){S.farm=true;S.fl=fi;say('مبروك! صارت عندك مزرعة')}},!o&&S.money>=60000)}
@@ -391,8 +391,8 @@ for(const x of[-15,-1])cyl(.22,.28,5,0x1f6f78,x,2.5,-4.2,scene,10);box(14.4,.35,
 for(let i=0;i<15;i++)ball(.11,[0xffd36b,0xff7a5c,0x7ae0c8][i%3],-14.3+i*.9,4.65,-4.2);
 
 // ===== الأكلات =====
-const RECIPES=[{n:'خبز تنور',need:{حنطة:1},sell:3000,e:30},{n:'مخلمة',need:{بيض:1,طماطة:1},sell:8000,e:50},{n:'مرك بامية',need:{بامية:1,طماطة:1},sell:18000,e:80},{n:'قيمر',need:{حليب:1},sell:16000,e:60},{n:'مسگوف',need:{'سمچ':1},sell:6000,e:80}];
-RECIPES.forEach(r=>PRICE[r.n]=r.sell);PRICE['كباب']=3000;
+const RECIPES=[{n:'خبز تنور',need:{حنطة:1},sell:2200,e:30},{n:'مخلمة',need:{بيض:1,طماطة:1},sell:5000,e:50},{n:'مرك بامية',need:{بامية:1,طماطة:1},sell:13000,e:80},{n:'قيمر',need:{حليب:1},sell:10000,e:60},{n:'مسگوف',need:{'بني':1},sell:2800,e:80},{n:'مسگوف شبوط',need:{'شبوط':1},sell:6000,e:100}];
+RECIPES.forEach(r=>PRICE[r.n]=r.sell);PRICE['كباب']=1500;
 const take=(k,n=1)=>{S.bag[k]-=n;if(S.bag[k]<=0)delete S.bag[k]};
 function sleep(){const f=$('fade');f.textContent='😴 نايم...';f.style.opacity=1;setTimeout(()=>{S.off+=(DAY-(worldT()%DAY))%DAY+DAY*.06;S.energy=100;
  S.plots.forEach(q=>{if(q&&q.w)q.g=1});S.animals.forEach(a=>a.g=1);f.style.opacity=0;say('صباح الخير! گعدت نشيط');save()},1400)}
@@ -427,7 +427,7 @@ function renderShop(){$('items').replaceChildren();[...$('tabs').children].forEa
  if(tab==='sell'){const L=Object.entries(S.bag).filter(([k,n])=>n>0&&PRICE[k]);for(const[k,n]of L)card(k,k+' × '+n,fmt(PRICE[k])+' للواحد',[['بيع 1',()=>{S.money+=PRICE[k];take(k)},true],['بيع الكل',()=>{S.money+=PRICE[k]*S.bag[k];delete S.bag[k]},true]]);
   if(!L.length)$('items').textContent='ما عندك شي تبيعه. لگّط تمر أو احصد زرعك.'}
  else if(tab==='seeds')for(const[k,c]of Object.entries(CROPS))card(c.n,'بذور '+c.n+' (عندك '+(S.seeds[k]||0)+')',fmt(c.seed),[['اشتري 1',()=>{S.money-=c.seed;S.seeds[k]=(S.seeds[k]||0)+1;S.crop=k},S.money>=c.seed],['اشتري 9',()=>{S.money-=c.seed*9;S.seeds[k]=(S.seeds[k]||0)+9;S.crop=k},S.money>=c.seed*9]]);
- else if(tab==='food'){for(const[k,v]of[['خبز تنور',4000],['كباب',6000],['ماء',500],['لبن',1000]])card(k,k,fmt(v),[['اشتري (للحقيبة)',()=>{S.money-=v;put(k)},S.money>=v]])}
+ else if(tab==='food'){for(const[k,v]of[['خبز تنور',2500],['كباب',4000],['ماء',500],['لبن',1000]])card(k,k,fmt(v),[['اشتري (للحقيبة)',()=>{S.money-=v;put(k)},S.money>=v]])}
  else for(const[k,v]of Object.entries(ANIMALS)){const n=S.animals.filter(x=>x.k===k).length;card(k,v.n+' ('+n+'/'+v.max+')',fmt(v.price),[[S.farm?'اشتري':'تحتاج مزرعة',()=>{S.money-=v.price;S.animals.push({k,g:0})},S.farm&&n<v.max&&S.money>=v.price]])}}
 function openShop(t){tab=t;document.exitPointerLock?.();for(const k in keys)keys[k]=0;renderShop();$('shop').style.display='flex'}
 function closeShop(){$('shop').style.display='none'}
@@ -436,7 +436,7 @@ $('shopClose').onclick=closeShop;
 
 // ===== الطقس والليل =====
 const DAY=240,SLOT=60,WEATHER=['sun','sun','cloud','rain','sun','storm','cloud','dust'],WNAME={sun:'☀️ صحو',cloud:'☁️ غيم',rain:'🌧️ مطر',storm:'⛈️ عاصفة',dust:'🌪️ عجاج'};
-const worldT=()=>Date.now()/1000+S.off,weatherNow=()=>WEATHER[Math.floor(Date.now()/1000/SLOT)%WEATHER.length];
+const worldT=()=>Date.now()/1000+S.off,weatherNow=()=>window.forceWeather||WEATHER[Math.floor(Date.now()/1000/SLOT)%WEATHER.length];
 const DROPS=1400,rp=new Float32Array(DROPS*6),seed=Array.from({length:DROPS},()=>[Math.random()*36-18,Math.random()*14,Math.random()*36-18]);
 const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rp,3));
 const rain=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xbfd8ee,transparent:true,opacity:.6}));rain.frustumCulled=false;scene.add(rain);
@@ -477,5 +477,9 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 <script src="config.js"></script>
 <script src="city.js"></script>
 <script src="life.js"></script>
+<script src="eco.js"></script>
+<script src="voice.js"></script>
+<script src="admin.js"></script>
+<script src="chat.js"></script>
 </body>
 </html>

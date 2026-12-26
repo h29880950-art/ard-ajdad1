@@ -86,7 +86,7 @@ function press(){hold=true;if(F?.stage==='bite'){F.stage='fight';bars.style.disp
 addEventListener('keydown',e=>{if(!F)return;if(e.code==='KeyE'||e.code==='Space'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)press()}else if(e.code==='Escape')end('لمّيت الخيط')},true);
 addEventListener('keyup',e=>{if(e.code==='KeyE'||e.code==='Space')hold=false},true);
 function pick(deep,bait){const L=Object.entries(FISH).map(([k,f])=>[k,f[1]*(RARE.includes(k)?(deep?2.5:1)*(bait?1.6:1):k==='نعال عتيك'&&bait?.4:1)]);let r=Math.random()*L.reduce((s,a)=>s+a[1],0);for(const[k,w]of L)if((r-=w)<=0)return k;return 'زوري'}
-function cast(){if(F)return;if(G.mounted())return say('انزل من الحصان أول');const bait=S.bag['طعم']>0;if(bait)take('طعم');document.exitPointerLock?.();
+function cast(){if(F)return;if(G.mounted())return say('انزل من الحصان أول');S.job='fish';const bait=S.bag['طعم']>0;if(bait)take('طعم');document.exitPointerLock?.();
  F={stage:'wait',x:S.x,z:S.z,kind:pick(!!boat,bait),wait:(bait?2:4)+Math.random()*(bait?4:6),p:25,t:0,surge:0,calm:1.5,last:performance.now()};
  ov.style.display='block';bars.style.display='none';title.textContent=bait?'🪱 رميت الصنارة ويا طعم، استنى النگرة...':'🎣 رميت الصنارة، استنى النگرة... (ويا الطعم أسرع وأحسن)';reel.textContent='استنى...';
  float.visible=true;float.position.set(S.x,.12,boat?S.z-2.2:Math.min(-22.5,S.z-3));tone(600,.2,'sine',.07,150);save();requestAnimationFrame(step)}

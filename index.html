@@ -231,7 +231,7 @@ const tuft=new THREE.InstancedMesh(new THREE.ConeGeometry(.09,.6,4),new THREE.Me
 cyl(.45,.65,.9,0xb07a50,-18.6,.45,-7,scene,14);cyl(.3,.3,.05,0x1c120c,-18.6,.92,-7,scene,14);
 const puffs=[];const puffGeo=new THREE.SphereGeometry(.2,6,5);
 function puff(x,y,z,c,vy,life,grow){const m=new THREE.Mesh(puffGeo,new THREE.MeshBasicMaterial({color:lin(c),transparent:true,opacity:.5,depthWrite:false}));m.position.set(x,y,z);scene.add(m);puffs.push({m,vy,life,max:life,grow})}
-const birds=Array.from({length:7},(_,i)=>{const g=group();const w=[-1,1].map(s=>{const p=new THREE.Group();g.add(p);box(.5,.03,.16,0x3a3a3a,s*.25,0,0,p);return p});return{g,w,a:i*.35,r:14+i%3,y:6+i%4*.5}});
+const birds=Array.from({length:7},(_,i)=>{const g=group();const w=[-1,1].map(s=>{const p=new THREE.Group();g.add(p);const sh=new THREE.Shape([[0,.08],[.22,.1],[.55,-.04],[.26,-.02],[.16,-.09],[0,-.07]].map(([u,v])=>new THREE.Vector2(u*s,v)));const w=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshStandardMaterial({color:lin(0x3a3a3a),side:THREE.DoubleSide,roughness:.9}));w.rotation.x=-Math.PI/2;p.add(w);return p});ell3(.05,.05,.16,0x333333,0,0,0,g);return{g,w,a:i*.35,r:14+i%3,y:6+i%4*.5}});
 let smokeT=0,chirpT=4,stepT=0,clockA=0;
 function fx(dt,moving){clockA+=dt;
  if((smokeT-=dt)<0){smokeT=.25;puff(-18.6,1,-7,0xcfc8be,.8,3,.7)}
@@ -494,5 +494,6 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 <script src="chat.js"></script>
 <script src="real.js"></script>
 <script src="guns.js"></script>
+<script src="hud.js"></script>
 </body>
 </html>

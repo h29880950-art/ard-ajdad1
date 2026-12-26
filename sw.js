@@ -1,5 +1,5 @@
 // الشبكة أولاً حتى توصل التحديثات، والنسخة المحفوظة إذا ماكو نت
-const C='ard-ajdad',FILES=['./','index.html','app.js','mod.js','config.js','city.js','life.js','eco.js','voice.js','admin.js','chat.js','real.js','guns.js','hud.js','three.min.js','peerjs.min.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='ard-ajdad',FILES=['./','index.html','app.js','mod.js','config.js','city.js','life.js','eco.js','voice.js','admin.js','chat.js','real.js','guns.js','hud.js','theme.js','three.min.js','peerjs.min.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)))});
 self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;

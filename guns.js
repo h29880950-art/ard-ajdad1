@@ -105,14 +105,14 @@ function shoot(){const o0=V3(S.x,1.75,S.z),d=aimDir(),p=V3();let hit=null,end=60
  for(let t=.6;t<60;t+=.25){p.copy(d).multiplyScalar(t).add(o0);hit=G.others().find(o=>Math.hypot(o.x-p.x,o.z-p.z)<.45&&p.y>0&&p.y<2.1);if(hit){end=t;break}if(p.y<=0||(p.y<3&&walls.some(w=>(!w.on||w.on())&&p.x>w.x0&&p.x<w.x1&&p.z>w.z0&&p.z<w.z1))){end=t;break}}
  p.copy(d).multiplyScalar(end).add(o0);for(let i=0;i<4;i++)puff(p.x+(Math.random()-.5)*.2,Math.max(.05,p.y),p.z+(Math.random()-.5)*.2,hit?0x8a1010:0xb59a74,.5,.5,1.4);
  const a=d.clone().multiplyScalar(1.3).add(o0),line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a.setY(a.y-.18),p]),new THREE.LineBasicMaterial({color:0xffe2a0,transparent:true,opacity:.8}));scene.add(line);setTimeout(()=>{scene.remove(line);line.geometry.dispose()},60);
- if(hit){G.send(hit.id,'hit',50);say('صبت '+(hit.name||'لاعب'))}
+ if(hit){G.send(hit.id,'hit',50);say('صبت '+(G.label?G.label(hit.id,hit):hit.name||'لاعب'))}
  G.X.shot={id:Date.now(),k:'brno'}}
 function fire(){if(ammo<=0){click(0,1.3,.4);return reload()}ammo--;st.cool=1.15;st.kick=1;st.bolt=0;st.ejected=false;sndShot();
  st.rk+=.05;pitch+=.05;flash.visible=true;flash.userData.t=.07;flash.material.rotation=Math.random()*6;vf.intensity=4;smoke(W.g.localToWorld(W.muzzle.clone()));shoot();
  click(.38,.8,.45);click(.5,.65,.55);click(.74,.9,.5);click(.86,1.15,.55);ting(1.05,3400,.05,.25);hud2()}
 function reload(){if(eq!=='brno'||st.reload>=0||ammo>=5||st.bolt>=0)return;st.reload=0;st.aim=false;st.cool=2.4;audio();click(.1,.8,.5);click(.3,.65,.55);for(let i=0;i<5-ammo;i++){click(.65+i*.22,1.25,.4);ting(.65+i*.22,2600,.04,.12)}click(1.85,.9,.55);click(2.05,1.15,.6);hud2()}
 G.attack=()=>{if(!eq||!started||st.cool>0||menu())return;audio();if(eq==='brno')return fire();st.cool=.75;st.swing=0;st.hitDone=false;sndSwing(eq);G.X.shot={id:Date.now(),k:eq}};
-function melee(){const d=aimDir();for(const o of G.others()){const dx=o.x-S.x,dz=o.z-S.z,m=Math.hypot(dx,dz);if(m<3&&(dx*d.x+dz*d.z)/(m||1)>.55){G.send(o.id,'hit',eq==='sword'?34:20);sndHit(eq);for(let i=0;i<5;i++)puff(o.x,1.3,o.z,0x8a1010,.4,.4,.8);say('صبت '+(o.name||'لاعب'));break}}}
+function melee(){const d=aimDir();for(const o of G.others()){const dx=o.x-S.x,dz=o.z-S.z,m=Math.hypot(dx,dz);if(m<3&&(dx*d.x+dz*d.z)/(m||1)>.55){G.send(o.id,'hit',eq==='sword'?34:20);sndHit(eq);for(let i=0;i<5;i++)puff(o.x,1.3,o.z,0x8a1010,.4,.4,.8);say('صبت '+(G.label?G.label(o.id,o):o.name||'لاعب'));break}}}
 addEventListener('contextmenu',e=>{if(eq==='brno'&&e.target===R.domElement)e.preventDefault()});
 addEventListener('mousedown',e=>{if(!eq||!started||menu())return;if(e.button===2&&eq==='brno')st.aim=true;if(e.button===0&&e.target===R.domElement&&document.pointerLockElement===R.domElement)G.attack()});
 addEventListener('mouseup',e=>{if(e.button===2)st.aim=false});addEventListener('blur',()=>st.aim=false);

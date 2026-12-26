@@ -47,6 +47,7 @@ const playerMenu=id=>()=>{const o=everyone().find(o=>o.id===id);if(!o)return[F('
   F('🌾 مزرعة',()=>send(o,'farm')),F('🏠 بيت كامل',()=>send(o,'house')),R('🐑 حلال',Object.entries(ANIMALS).map(([k,a])=>[a.n,k]),k=>send(o,'animal',k))],'فلوس، أغراض، سلاح، أملاك'),
  R('👕 اللبس',SKINS.map((k,i)=>[k.n||('لبس '+(i+1)),i]),i=>send(o,'skin',i),'غيّر لبسه'),
  R('👮 الوظيفة (الرتبة)',[['وزير','minister'],['نائب','deputy'],['ملازم','lt'],['جندي','soldier'],['مدني','']],r=>send(o,'rank',r)),
+ R('🚑 وظيفة الإسعاف',[['وزير الصحة','chief'],['مدير المستشفى','deputy'],['طبيب','doctor'],['مسعف','medic'],['مدني','']],r=>send(o,'med',r)),
  F('🔇 ميوت',()=>send(o,'mute',true),'يسكت بالشات والصوت'),F('🔊 فك الميوت',()=>send(o,'mute',false)),
  F('⚠️ تحذير (Warn)',()=>setTimeout(()=>ask('اكتب سبب التحذير واضغط Enter',t=>send(o,'msg','⚠️ تحذير من الإدارة: '+t)))),
  ...(me?[]:[F('👢 طرد (Kick)',()=>send(o,'kick'),'يرجعه لشاشة البداية'),

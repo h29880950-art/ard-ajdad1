@@ -361,7 +361,7 @@ function peersIn(list){const seen=new Set();let n=0;
   let o=others.get(id);const skin=SKINS[d.skin]?d.skin:0;
   if(o&&o.skin!==skin){scene.remove(o.p.g);others.delete(id);o=null}
   if(!o){o={p:person(SKINS[skin]),skin,w:0,text:'',tag:null};o.p.g.position.set(d.x,0,d.z);others.set(id,o)}
-  o.d=d;const text=String(d.say||d.name||'لاعب').slice(0,28);if(text!==o.text){o.text=text;o.tag=label(text,o.p.g,2.8,o.tag)}}
+  o.d=d;const text=String(d.say||(window.G?.label?G.label(id,d):d.name)||'لاعب').slice(0,28);if(text!==o.text){o.text=text;o.tag=label(text,o.p.g,2.8,o.tag)}}
  for(const[id,o]of others)if(!seen.has(id)){scene.remove(o.p.g);others.delete(id)}
  $('online').textContent=others.size?'👥 وياك '+others.size:''}
 function net(dt){for(const o of others.values()){const q=o.p.g.position,d=o.d,dx=d.x-q.x,dz=d.z-q.z,m=Math.hypot(dx,dz),k=Math.min(1,dt*8);q.x+=dx*k;q.z+=dz*k;if(m>.1){o.w+=dt*11;o.p.g.rotation.y=Math.atan2(dx,dz)}else o.w=0;pose(o.p,o.w,!!d.brick);o.p.carry.visible=!!d.brick}
@@ -495,6 +495,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 <script src="real.js"></script>
 <script src="guns.js"></script>
 <script src="hud.js"></script>
+<script src="duty.js"></script>
 <script src="theme.js"></script>
 </body>
 </html>

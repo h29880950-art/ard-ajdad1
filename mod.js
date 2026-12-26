@@ -125,7 +125,7 @@ SFX.bird=SFX.chick=()=>{};
 // ===== السلاح (التفاصيل بملف guns.js) =====
 let eq=null;G.onEq=v=>eq=v;const equip=k=>G.equip(k),holster=()=>G.holster?.();
 let hp=100,hpAt=0;
-G.heal=()=>{hp=100};G.close=()=>{panel.style.display='none';inv.style.display='none'};
+G.heal=()=>{hp=100};G.hp=v=>{if(v!=null)hp=v;return hp};G.close=()=>{panel.style.display='none';inv.style.display='none'};
 const apply0=apply;apply=c=>{if(G.adminApply?.(c))return;if(c.t==='item'){if(typeof c.v?.k!=='string'||!G.addItem(c.v.k,c.v.n))return;save();hud(true);return say('🎁 وصلك غرض')}
  if(c.t==='pick'){const i=X_.drops.findIndex(d=>d.id===c.v?.id);if(i>=0){const d=X_.drops.splice(i,1)[0];send(c.v.by,'item',{k:d.k,n:d.n})}return}
  if(c.t==='hit'){if(S.bag['درع'])c={...c,v:Math.round(c.v/2)};if(Date.now()-hpAt>15000)hp=100;hpAt=Date.now();hp-=c.v;const f=$('fade');f.textContent='';f.style.background='#800';f.style.opacity=.5;setTimeout(()=>{f.style.opacity=0;setTimeout(()=>f.style.background='#000',800)},250);

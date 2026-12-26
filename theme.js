@@ -114,7 +114,7 @@ const touch=matchMedia('(pointer:coarse)').matches;if(touch)document.documentEle
 const bars=document.querySelector('body>div>.bars');if(bars)bars.parentElement.id='fishbox';
 
 // القائمة الرئيسية بدل الأزرار المكدسة
-const NAME={'⛶':'تكبير الشاشة','📥':'ثبّت اللعبة','🎥':'الكاميرا','👕':'الملابس','🔊':'الصوت','🔇':'الصوت','👋':'سلّم','⚙️':'الأدمن','👮':'الشرطة','🍞':'اشتري أكل','✋':'نزّل السلاح','🐎':'الحصان','💼':'الوظائف','📈':'البورصة','🎙️':'الفويس','💬':'الشات'};
+const NAME={'⛶':'تكبير الشاشة','📥':'ثبّت اللعبة','🎥':'الكاميرا','👕':'الملابس','🔊':'الصوت','🔇':'الصوت','👋':'سلّم','⚙️':'الأدمن','👮':'الشرطة','🍞':'اشتري أكل','✋':'نزّل السلاح','🐎':'الحصان','💼':'الوظائف','📈':'البورصة','🎙️':'الفويس','💬':'الشات','📋':'قائمة الشغل (F6)'};
 const mm=make('div','',null,document.body);mm.id='mm';const card=make('div','',null,mm);make('h3','','☰ القائمة',card);const grid=make('div','g',null,card);
 const close=()=>mm.style.display='none';
 const key=code=>dispatchEvent(new KeyboardEvent('keydown',{code,bubbles:true}));

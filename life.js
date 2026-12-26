@@ -80,14 +80,14 @@ function draw(){const g=cv_.getContext('2d');g.fillStyle='#2b2d31';g.fillRect(0,
  g.fillStyle='#3f6b3a';FARMS.forEach(F=>g.fillRect(MX(F.x-1.5),MZ(F.z-1.5),18*K,9.5*K));g.fillRect(MX(7),MZ(43.7),26*K,11*K);g.fillStyle='#777b83';for(const w of walls)if(!w.on||w.on())g.fillRect(MX(w.x0),MZ(w.z0),(w.x1-w.x0)*K,(w.z1-w.z0)*K);
  g.textAlign='center';g.textBaseline='middle';const tag=(x,z,t,c='#fff',s=19)=>{g.font='bold '+s+'px Tahoma';g.lineWidth=5;g.strokeStyle='#000';g.strokeText(t,MX(x),MZ(z));g.fillStyle=c;g.fillText(t,MX(x),MZ(z))};
  for(const[n,x,z]of PLACES)tag(x,z,n);
- if(S.farm)tag(FARMS[S.fl].mx,FARMS[S.fl].mz,'🌾 مزرعتي','#5dff9b');if(S.house)tag(HOUSES[S.hl].x,HOUSES[S.hl].z,'🏠 بيتي','#5dff9b');for(const o of G.others())tag(o.x,o.z,'👤 '+(o.name||'لاعب'),'#7fc8ff',16);const f=G.free();if(f)tag(f.g.position.x,f.g.position.z,'🐎 حصاني','#ffd36b',16);
+ if(S.farm)tag(FARMS[S.fl].mx,FARMS[S.fl].mz,'🌾 مزرعتي','#5dff9b');if(S.house)tag(HOUSES[S.hl].x,HOUSES[S.hl].z,'🏠 بيتي','#5dff9b');for(const o of G.others())tag(o.x,o.z,'👤 '+(G.label?G.label(o.id,o):o.name||'لاعب'),'#7fc8ff',16);const f=G.free();if(f)tag(f.g.position.x,f.g.position.z,'🐎 حصاني','#ffd36b',16);
  if(way){g.strokeStyle='#b04cff';g.lineWidth=4;g.setLineDash([12,9]);g.beginPath();g.moveTo(MX(S.x),MZ(S.z));g.lineTo(MX(way.x),MZ(way.z));g.stroke();g.setLineDash([]);tag(way.x,way.z-4,'📍','#b04cff',30)}
  g.save();g.translate(MX(S.x),MZ(S.z));g.rotate(-yaw);g.fillStyle='#ff6a00';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(0,-17);g.lineTo(11,12);g.lineTo(0,6);g.lineTo(-11,12);g.closePath();g.fill();g.stroke();g.restore()}
 const btn=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;side.append(b)};
 for(const[n,x,z]of PLACES)btn(n,()=>setWay(x,z,n));btn('🏠 بيتي',()=>S.house?setWay(HOUSES[S.hl].x,HOUSES[S.hl].z-3,'بيتي'):say('ما عندك بيت'));btn('🌾 مزرعتي',()=>S.farm?setWay(FARMS[S.fl].mx,FARMS[S.fl].mz,'مزرعتي'):say('ما عندك مزرعة'));btn('❌ امسح العلامة',()=>setWay(null));btn('سد الخريطة (M)',()=>big.style.display='none');
 cv_.onclick=e=>{const r=cv_.getBoundingClientRect();setWay((e.clientX-r.left)*900/r.width/K+X0,(e.clientY-r.top)*1150/r.height/K+Z0,'مكان على الخريطة')};
 function toggleMap(){const open_=big.style.display!=='flex';big.style.display=open_?'flex':'none';if(open_){document.exitPointerLock?.();for(const k in keys)keys[k]=0;draw()}}
-G.map=toggleMap;
+G.map=toggleMap;G.way=setWay;
 (function loop(now){const dt=Math.min((now-last)/1000||0,.1);last=now;const dx=S.x-px,dz=S.z-pz,d=Math.hypot(dx,dz),shift=keys.ShiftLeft||keys.ShiftRight||runOn;
  if(shift&&!G.mounted()&&d>.001&&d<1&&S.energy>5){walk2(dx*.7,dz*.7);S.energy=Math.max(0,S.energy-dt*.5)}px=S.x;pz=S.z;
  if(jy>0){vy-=13*dt;jy+=vy*dt;if(jy<=0){jy=0;vy=0}}

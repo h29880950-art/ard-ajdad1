@@ -168,36 +168,77 @@ function buildHouse(H,n){if(n<H.stage){H.g.clear();H.stage=0}const g=H.g;while(H
   const L=new THREE.PointLight(0xffc680,.9,9);L.position.set(0,2.9,1);g.add(L);ball(.14,0xfff0b0,0,3.25,1,g)}}}
 const SKINS=[{n:'دشداشة بيضة',robe:0xf1eee4,head:'red'},{n:'دشداشة رصاصي',robe:0x78808a,head:'black'},{n:'دشداشة جوزي',robe:0x7b5a3c,head:'white'},{n:'ملابس شغل',shirt:0x2f5f8a,pants:0x39332c,head:'cap'},{n:'شبابي',shirt:0x2b2b30,pants:0x3f5d82,head:'hair'}];
 const shemagh={};for(const[k,ink]of[['red','#b32a22'],['black','#222'],['white','#ddd6c6']])shemagh[k]=new THREE.MeshStandardMaterial({roughness:.95,map:canvasTex(64,(g,n)=>{g.fillStyle='#f2efe6';g.fillRect(0,0,n,n);g.fillStyle=ink;for(let y=0;y<n;y+=8)for(let x=(y/8%2)*4;x<n;x+=8)g.fillRect(x,y,5,5)},3,2)});
-const SG=new THREE.SphereGeometry(1,16,12);
+const SG=new THREE.SphereGeometry(1,14,10);
+// ===== خامات البشرة والقماش والشعر =====
+const skinTex=canvasTex(256,(g,n)=>{g.fillStyle='#f6f0ec';g.fillRect(0,0,n,n);for(let i=0;i<5200;i++){g.fillStyle=`rgba(${Math.random()<.5?'150,80,60':'255,235,220'},${Math.random()*.16})`;g.beginPath();g.arc(Math.random()*n,Math.random()*n,.5+Math.random()*2,0,7);g.fill()}},2,2);
+const weaveTex=canvasTex(128,(g,n)=>{g.fillStyle='#ececec';g.fillRect(0,0,n,n);for(let i=0;i<n;i+=2){g.fillStyle=`rgba(0,0,0,${.05+Math.random()*.07})`;g.fillRect(i,0,1,n);g.fillStyle=`rgba(0,0,0,${.04+Math.random()*.06})`;g.fillRect(0,i,n,1)}},6,6);
+const hairTex=canvasTex(256,(g,n)=>{g.lineCap='round';for(let i=0;i<5200;i++){const x=Math.random()*n,y=Math.random()*n,v=Math.random()*90|0;g.strokeStyle=`rgb(${120+v},${120+v},${120+v})`;g.lineWidth=1+Math.random()*1.6;g.beginPath();g.moveTo(x,y);g.lineTo(x+(Math.random()-.5)*6,y+4+Math.random()*9);g.stroke()}},3,2);
+const pmats={};
+const pmat=(c,kind)=>pmats[kind+c]||(pmats[kind+c]=new THREE.MeshStandardMaterial(
+ kind==='skin'?{color:lin(c),map:skinTex,roughness:.55}:
+ kind==='hair'?{color:lin(c),map:hairTex,alphaTest:.35,side:THREE.DoubleSide,roughness:.8}:
+ kind==='eye'?{color:lin(c),roughness:.12}:
+ kind==='leather'?{color:lin(c),roughness:.34,metalness:.08}:
+ {color:lin(c),map:weaveTex,bumpMap:weaveTex,bumpScale:.004,roughness:.93}));
+// راس منحوت: فك، حنك، محجر عين، خدود
+function shapeHead(geo,k=1){const P_=geo.attributes.position,bell=(v,w)=>Math.exp(-(v*v)/(w*w));
+ for(let i=0;i<P_.count;i++){let x=P_.getX(i),y=P_.getY(i),z=P_.getZ(i);const f=Math.max(0,z),low=Math.max(0,-y);
+  let X=x*.156*(1-.34*low*low*low-.1*low*low)*(1+.04*bell(y+.15,.25)),Y=y*.205,Z=z*(z<0?.19:.176);
+  Z+=f*(.009*bell(y-.22,.1)+.02*bell(y+.82,.2)*bell(x,.45));Z-=.017*bell(Math.abs(x)-.4,.17)*bell(y-.07,.13)*(z>0?1:0);
+  P_.setXYZ(i,X*k,Y*k,Z*k)}geo.computeVertexNormals();return geo}
+const headGeo=shapeHead(new THREE.SphereGeometry(1,32,24));
+// قشرة من الراس للشعر واللحية
+function headShell(keep,k){const g=new THREE.SphereGeometry(1,32,24),P_=g.attributes.position,I=g.index.array,out=[];
+ for(let i=0;i<I.length;i+=3)if([I[i],I[i+1],I[i+2]].every(v=>keep(P_.getX(v),P_.getY(v),P_.getZ(v))))out.push(I[i],I[i+1],I[i+2]);
+ g.setIndex(out);return shapeHead(g,k)}
+const beardGeo=headShell((x,y,z)=>y<-.34&&z>-.15&&!(Math.abs(x)<.3&&y>-.68&&y<-.38&&z>.6)||(Math.abs(x)>.8&&y<.05&&y>-.6&&z>-.1&&z<.45),1.045);
+const hairGeo=headShell((x,y,z)=>y>.54-.06*Math.abs(x)||(z<.3&&y>-.12)||(z<-.2&&y>-.55),1.045);
+const curve=(pts,r,mat,p)=>{const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(a=>new THREE.Vector3(...a))),8,r,5),mat);m.castShadow=true;p.add(m);return m};
 function ell3(rx,ry,rz,c,x,y,z,p){const m=add(SG,c,x,y,z,p);m.scale.set(rx,ry,rz);return m}
-function lathe(pts,c,x,y,z,p){return add(new THREE.LatheGeometry(pts.map(([r,h])=>new THREE.Vector2(r,h)),18),c,x,y,z,p)}
-function limb(r1,r2,len,c,p,y=0){cyl(r1,r2,len,c,0,y-len/2,0,p,10);ell3(r1,r1,r1,c,0,y,0,p);ell3(r2,r2,r2,c,0,y-len,0,p)}
+function lathe(pts,c,x,y,z,p){return add(new THREE.LatheGeometry(new THREE.SplineCurve(pts.map(([r,h])=>new THREE.Vector2(r,h))).getPoints(16),24),c,x,y,z,p)}
+function limb(r1,r2,len,c,p,y=0){cyl(r1,r2,len,c,0,y-len/2,0,p,12);ell3(r1,r1,r1,c,0,y,0,p);ell3(r2,r2,r2,c,0,y-len,0,p)}
 function person(o={robe:0xf1eee4,head:'red'},skin=0xc68a5e){const g=group(),robe=o.robe,top=robe??o.coat??o.shirt,pants=o.pants??0xd8d2c4,shoe=o.shoe??0x2a1f16,knees=[],elbows=[];
 const joint=(x,y,z,p)=>{const j=new THREE.Group();j.position.set(x,y,z);p.add(j);return j};
 const legs=[-.135,.135].map(x=>{const l=joint(x,.84,0,g),bag=o.wide?1.6:1;limb(.105*bag,.075*bag,.38,pants,l);const n=joint(0,-.38,0,l);knees.push(n);limb(.075*bag,.052,.38,pants,n);ell3(.082,.058,.165,shoe,0,-.43,.055,n);box(.15,.03,.3,0x15100c,0,-.475,.055,n);return l});
-if(robe!=null){lathe([[.34,0],[.31,.2],[.25,.55],[.22,.74],[.24,.9],[.27,1.02],[.23,1.11],[.09,1.16]],robe,0,.3,0,g).scale.z=.72;box(.022,.34,.02,0x9a948a,0,1.29,.19,g);for(let i=0;i<3;i++)ell3(.011,.011,.011,0x6b665c,0,1.4-i*.11,.205,g);const col=add(new THREE.TorusGeometry(.092,.022,8,18),robe,0,1.47,0,g);col.rotation.x=Math.PI/2}
-else{lathe([[.2,0],[.19,.12],[.225,.3],[.265,.46],[.24,.56],[.09,.62]],o.shirt,0,.88,0,g).scale.z=.68;ell3(.215,.13,.15,pants,0,.86,0,g);cyl(.202,.202,.06,0x241a10,0,.91,0,g,18).scale.z=.7;box(.07,.05,.02,0xc9a13b,0,.91,.145,g)}
-if(o.coat!=null){lathe([[.23,0],[.215,.14],[.245,.32],[.285,.48],[.255,.58],[.12,.64]],o.coat,0,.87,0,g).scale.z=.7;box(.1,.34,.02,o.shirt,0,1.29,.198,g);box(.045,.3,.022,o.tie??o.coat,0,1.27,.208,g);for(const x of[-.085,.085])box(.05,.36,.025,o.coat,x,1.3,.2,g).rotation.z=x*-2.2}
+if(robe!=null){lathe([[.33,0],[.3,.2],[.245,.55],[.225,.74],[.235,.9],[.262,1.02],[.268,1.09],[.2,1.15],[.07,1.18]],robe,0,.3,0,g).scale.z=.62;box(.022,.34,.02,0x9a948a,0,1.29,.19,g);for(let i=0;i<3;i++)ell3(.011,.011,.011,0x6b665c,0,1.4-i*.11,.205,g);const col=add(new THREE.TorusGeometry(.092,.022,8,18),robe,0,1.47,0,g);col.rotation.x=Math.PI/2}
+else{lathe([[.195,0],[.185,.12],[.21,.3],[.245,.43],[.262,.52],[.2,.58],[.07,.615]],o.shirt,0,.88,0,g).scale.z=.62;ell3(.215,.13,.15,pants,0,.86,0,g);cyl(.202,.202,.06,0x241a10,0,.91,0,g,18).scale.z=.7;box(.07,.05,.02,0xc9a13b,0,.91,.145,g)}
+if(o.coat!=null){lathe([[.222,0],[.208,.14],[.228,.32],[.262,.45],[.28,.53],[.215,.595],[.09,.635]],o.coat,0,.87,0,g).scale.z=.65;box(.1,.34,.02,o.shirt,0,1.29,.198,g);box(.045,.3,.022,o.tie??o.coat,0,1.27,.208,g);for(const x of[-.085,.085])box(.05,.36,.025,o.coat,x,1.3,.2,g).rotation.z=x*-2.2}
 if(o.bisht!=null){const b=add(new THREE.CylinderGeometry(.27,.42,1.16,22,1,true,.55,Math.PI*2-1.1),o.bisht,0,.87,0,g);b.material=b.material.clone();b.material.side=THREE.DoubleSide;b.scale.z=.8;for(const x of[-.14,.14])box(.028,1.05,.02,0xd4a72c,x,.92,x?.27:0,g).rotation.x=-.13}
 if(o.sash!=null){cyl(.235,.235,.17,o.sash,0,.98,0,g,18).scale.z=.74}
 if(o.num){box(.3,.05,.02,0xffffff,0,1.33,.185,g);box(.06,.2,.02,0xffffff,0,1.18,.175,g)}
-const arms=[-.31,.31].map(x=>{const a=joint(x,1.4,0,g),sl=o.bisht??top;ell3(.105,.09,.095,sl,x<0?.015:-.015,0,0,a);limb(.082,.064,.3,sl,a);const n=joint(0,-.3,0,a);elbows.push(n);limb(.062,.047,.27,o.short?skin:sl,n);
+ell3(.3,.078,.125,o.bisht??top,0,1.388,-.012,g); // كتف منحدر يربط الإيد بالصدر
+const arms=[-.29,.29].map(x=>{const a=joint(x,1.39,0,g),sl=o.bisht??top;ell3(.076,.07,.074,sl,x<0?.008:-.008,0,0,a);limb(.07,.056,.3,sl,a);const n=joint(0,-.3,0,a);elbows.push(n);limb(.056,.04,.27,o.short?skin:sl,n);
  ell3(.042,.062,.026,skin,0,-.33,0,n);for(let i=0;i<4;i++)limb(.0105,.0095,.06,skin,joint(-.027+i*.018,-.375,0,n));limb(.014,.012,.05,skin,joint(x<0?.042:-.042,-.33,.012,n));a.rotation.z=x*.3;return a});
-cyl(.075,.088,.15,skin,0,1.53,0,g,14);const H=joint(0,-.1,0,g);
-ell3(.175,.215,.185,skin,0,1.9,0,H);ell3(.125,.085,.12,skin,0,1.775,.055,H);
-for(const x of[-.065,.065]){ell3(.031,.018,.014,0xf4f1ea,x,1.915,.17,H);ell3(.013,.014,.009,0x2a1a0e,x,1.915,.183,H);ell3(.038,.009,.018,skin,x,1.937,.173,H);box(.078,.016,.022,0x1c120a,x,1.958,.175,H).rotation.z=x*-1.2}
-for(const x of[-.176,.176]){ell3(.022,.05,.032,skin,x,1.89,-.005,H)}
-box(.028,.085,.03,skin,0,1.885,.182,H).rotation.x=-.25;ell3(.031,.024,.028,skin,0,1.848,.195,H);ell3(.047,.0085,.012,0x8a4a3c,0,1.793,.172,H);ell3(.04,.008,.012,0xa86a58,0,1.779,.17,H);
-if(o.beard!==false&&o.head!=='abaya'&&(robe!=null||o.beard)){const hc=o.beard??0x2a1c12;ell3(.128,.07,.1,hc,0,1.737,.082,H);ell3(.062,.014,.022,hc,0,1.815,.18,H);for(const x of[-.135,.135])ell3(.035,.11,.07,hc,x,1.82,.045,H)}
+cyl(.066,.085,.11,skin,0,1.52,-.008,g,14);
+// الراس بحجم طبيعي (مو جبير مثل الكارتون)
+const H=joint(0,.255,0,g);H.scale.setScalar(.76);
+const put=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.receiveShadow=true;m.castShadow=geo!==SG;H.add(m);return m};
+const orb=(rx,ry,rz,mat,x,y,z)=>{const m=put(SG,mat,x,y,z);m.scale.set(rx,ry,rz);return m};
+const SK=pmat(skin,'skin'),lip=pmat(0x9a5a4c,'skin'),brow=pmat(0x1a100a,'leather');
+put(headGeo,SK,0,1.9,0);
+for(const x of[-.063,.063]){orb(.023,.0125,.013,pmat(0xe9e3dc,'eye'),x,1.914,.147);orb(.0095,.0095,.005,pmat(0x4a2c14,'eye'),x*.98,1.914,.159);orb(.0042,.0042,.003,pmat(0x050505,'eye'),x*.98,1.914,.1635);
+ curve([[x-.028,1.916,.153],[x,1.928,.164],[x+.028,1.916,.152]],.0042,SK,H);curve([[x-.026,1.911,.153],[x,1.901,.161],[x+.026,1.911,.152]],.0028,SK,H);curve([[x-.025,1.916,.156],[x,1.9255,.1665],[x+.025,1.916,.155]],.0016,brow,H);
+ curve([[x*1.55,1.945,.153],[x,1.953,.176],[x*.38,1.944,.177]],.0052,brow,H)}
+for(const x of[-1,1]){const e=put(new THREE.TorusGeometry(.028,.009,6,12),SK,x*.158,1.89,-.008);e.rotation.y=Math.PI/2;e.scale.y=1.45;orb(.008,.03,.018,pmat(0x9a5f45,'skin'),x*.155,1.89,-.006)}
+curve([[0,1.93,.164],[0,1.89,.18],[0,1.856,.196]],.0105,SK,H);orb(.018,.015,.017,SK,0,1.852,.19);for(const x of[-.018,.018])orb(.0125,.0105,.0125,SK,x,1.849,.178);
+curve([[-.04,1.797,.158],[-.014,1.806,.175],[0,1.802,.176],[.014,1.806,.175],[.04,1.797,.158]],.0062,lip,H);curve([[-.036,1.794,.16],[0,1.782,.175],[.036,1.794,.16]],.0076,lip,H);
+const bearded=o.beard!==false&&o.head!=='abaya'&&(robe!=null||o.beard);
+if(bearded){const hc=pmat(o.beard??0x2a1c12,'hair');put(beardGeo,hc,0,1.9,0);const under=put(beardGeo,pmat(o.beard??0x2a1c12,'skin'),0,1.9,0);under.scale.setScalar(.985);
+ curve([[-.055,1.788,.162],[-.022,1.822,.187],[0,1.824,.19],[.022,1.822,.187],[.055,1.788,.162]],.0095,pmat(o.beard??0x2a1c12,'leather'),H)}
+if(o.head!=='abaya'){put(hairGeo,pmat(0x1c120c,'hair'),0,1.9,0)}
 const cap=(c,r,y,part,tilt,p=H)=>{const m=add(new THREE.SphereGeometry(r,20,12,0,Math.PI*2,0,Math.PI*part),c,0,y,-.012,p);m.rotation.x=tilt;return m};
 if(o.head in shemagh){const s=shemagh[o.head];cap(0xffffff,.212,1.955,.48,-.12).material=s;const back=add(new THREE.CylinderGeometry(.205,.29,.44,20,1,true,.95,Math.PI*2-1.9),0xffffff,0,1.74,-.02,H);back.material=s.clone();back.material.side=THREE.DoubleSide;back.scale.z=.85;
  for(const y of[2.075,2.12]){const t=add(new THREE.TorusGeometry(y>2.1?.14:.175,.024,8,24),0x121212,0,y,-.018,H);t.rotation.x=Math.PI/2-.1}}
-else if(o.head==='abaya'){const a=add(new THREE.CylinderGeometry(.21,.46,1.5,24,1,true,.62,Math.PI*2-1.24),0x17161a,0,1.12,-.02,H);a.material=a.material.clone();a.material.side=THREE.DoubleSide;a.scale.z=.82;cap(0x17161a,.222,1.93,.55,-.38)}
-else if(o.head==='sidara'){const s=ell3(.13,.095,.205,0x17161a,0,2.085,0,H);box(.04,.02,.34,0x2c2a31,0,2.178,0,H);cap(0x17100a,.19,1.93,.5,-.35)}
+else if(o.head==='abaya'){const a=add(new THREE.CylinderGeometry(.19,.46,1.56,32,1,true,.62,Math.PI*2-1.24),0x17161a,0,.93,-.02,g);a.material=a.material.clone();a.material.side=THREE.DoubleSide;a.scale.z=.82;cap(0x17161a,.222,1.93,.55,-.38)}
+else if(o.head==='sidara'){const s=ell3(.13,.095,.205,0x17161a,0,2.085,0,H);box(.04,.02,.34,0x2c2a31,0,2.178,0,H);}
 else if(o.head==='turban'){cap(0x3a3a44,.205,1.97,.5,-.1);for(let i=0;i<4;i++){const t=add(new THREE.TorusGeometry(.18-i*.018,.038,8,22),i%2?0x222228:0x8a8f96,0,2.0+i*.036,-.012,H);t.rotation.x=Math.PI/2+(i%2?.12:-.1)}}
-else if(o.head==='cap'){cap(o.capc??0x8a3b22,.198,1.975,.46,-.12);box(.24,.025,.17,o.capc??0x8a3b22,0,2.035,.215,H).rotation.x=.12;cap(0x17100a,.186,1.92,.58,-.55)}
-else{cap(0x17100a,.19,1.935,.5,-.42);ell3(.15,.06,.15,0x17100a,0,2.085,.035,H)}
-const carry=box(.56,.24,.32,0xb5532f,0,1.12,.42,g);carry.visible=false;return{g,legs,arms,knees,elbows,carry}}
+else if(o.head==='cap'){cap(o.capc??0x8a3b22,.198,1.975,.46,-.12);box(.24,.025,.17,o.capc??0x8a3b22,0,2.035,.215,H).rotation.x=.12;}
+else{const q=put(hairGeo,pmat(0x17100a,'hair'),0,1.915,-.004);q.scale.set(1.06,1.08,1.05)}
+// خامة حقيقية لكل قطعة: بشرة، جلد، قماش
+const kinds=new Map([[M(skin),pmat(skin,'skin')],[M(shoe),pmat(shoe,'leather')],[M(0x15100c),pmat(0x15100c,'leather')]]);
+g.traverse(q=>{if(!q.isMesh)return;const k=kinds.get(q.material);if(k){q.material=k;return}for(const c in mats)if(mats[c]===q.material){q.material=pmat(+c,'cloth');return}});
+g.traverse(q=>{if(q.isMesh){q.geometry.computeBoundingSphere();if(q.geometry.boundingSphere.radius*Math.max(q.scale.x,q.scale.y)<.06)q.castShadow=false}});
+const carry=box(.56,.24,.32,0xb5532f,0,1.12,.42,g);carry.visible=false;const me={g,legs,arms,knees,elbows,carry,o};(window.PEOPLE||(window.PEOPLE=[])).push(me);window.dressUp?.(me);return me}
 function pose(p,w,carry){const s=w?Math.sin(w):0,c=w?Math.cos(w):0;p.legs.forEach((l,i)=>{const d=i?-1:1;l.rotation.x=s*d*.55;l.rotation.z=0;p.knees[i].rotation.x=Math.max(0,-c*d)*.95+(w?.06:0)});
  p.arms.forEach((a,i)=>{const d=i?-1:1;a.rotation.x=carry?-.75:-s*d*.6;p.elbows[i].rotation.x=carry?-.9:-.18-Math.max(0,s*d)*.55})}
 let P=person(SKINS[0]);
@@ -495,6 +536,9 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 <script src="real.js"></script>
 <script src="guns.js"></script>
 <script src="hud.js"></script>
+<script src="GLTFLoader.js"></script>
+<script src="SkeletonUtils.js"></script>
+<script src="avatar.js"></script>
 <script src="duty.js"></script>
 <script src="theme.js"></script>
 </body>

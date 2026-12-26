@@ -1,6 +1,6 @@
 // إضافات: أدمن، شرطة، خيل، شريط أدوات وحقيبة
 (()=>{
-const CODE='200555',X=34,Z=-8,WP={sword:['🗡️ سيف',15000],mik:['🏏 مكوار',5000],brno:['🔫 برنو',40000]};
+const CODE='200555',X=34,Z=-8,WP={sword:['🗡️ سيف',15000],mik:['🏏 مكوار',5000],brno:['🔫 برنو',40000],khanjar:['🔪 خنجر',3000],tariq:['🔫 مسدس طارق',25000],shotgun:['🔫 شوزن',60000],ak:['🔫 كلاشنكوف',90000]};
 const el=(t,css,h,p=document.body)=>{const e=document.createElement(t);e.style.cssText=css;e.innerHTML=h;p.append(e);return e};
 const esc=s=>String(s??'').replace(/[<>&"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const X_={cmds:[],log:[]};window.modExtra=X_;let others=[],isAdmin=false;
@@ -57,7 +57,11 @@ el('style','',`#inv{position:fixed;inset:0;z-index:7;display:none;grid-template-
 #ghost{position:fixed;z-index:10;width:64px;height:64px;margin:-32px;pointer-events:none;display:none;font-size:36px;text-align:center}#ghost svg{width:64px;height:64px}
 @media(max-width:1000px){#inv{grid-template-columns:auto;place-content:start center}#inv .g{grid-template-columns:repeat(5,62px);grid-auto-rows:76px;max-height:38vh}#inv .mid{flex-direction:row;width:auto;align-self:auto}#inv .s svg{width:38px;height:38px}}`,document.head);
 const svg=b=>'<svg viewBox="0 0 48 48">'+b+'</svg>';
-const ART={wsword:svg('<path d="M10 38C24 30 36 18 42 4 30 10 17 22 7 34z" fill="#cfd6de" stroke="#69727c"/><path d="M5 30l13 13" stroke="#c9972e" stroke-width="4"/><path d="M11 37l-7 7" stroke="#5a3216" stroke-width="5"/>'),
+const ART={wkhanjar:svg('<path d="M14 34C24 28 34 20 40 6 28 12 20 22 11 31z" fill="#cfd6de" stroke="#69727c"/><path d="M8 28l12 12" stroke="#c9972e" stroke-width="4"/><path d="M13 35l-7 7" stroke="#5a3216" stroke-width="6"/>'),
+ wtariq:svg('<path d="M6 14h34v9H22l-4 4h-3l-3 15H5l4-18-3-2z" fill="#3a3f49" stroke="#8b93a1"/><path d="M9 27h7l-3 12H7z" fill="#7a4a22"/>'),
+ wak:svg('<path d="M2 30l12-8 3 5-13 9z" fill="#8a5a30"/><path d="M13 20h20v7H13z" fill="#3a3f49"/><path d="M33 21h8v5h-8z" fill="#8a5a30"/><path d="M41 22h6v2h-6z" fill="#8b93a1"/><path d="M24 27h7c0 7 3 11 7 14l-6 3c-5-4-8-10-8-17z" fill="#22252b" stroke="#8b93a1"/><path d="M16 27h5l-4 10-5-1z" fill="#7a4a22"/>'),
+ wshotgun:svg('<path d="M2 32l13-10 3 6-13 8z" fill="#8a5a30"/><path d="M15 20h13v9H15z" fill="#3a3f49"/><path d="M28 21h19v3H28zM28 26h15v3H28z" fill="#8b93a1"/><path d="M31 25h10v6H31z" fill="#7a4a22"/>'),
+ wsword:svg('<path d="M10 38C24 30 36 18 42 4 30 10 17 22 7 34z" fill="#cfd6de" stroke="#69727c"/><path d="M5 30l13 13" stroke="#c9972e" stroke-width="4"/><path d="M11 37l-7 7" stroke="#5a3216" stroke-width="5"/>'),
  wmik:svg('<path d="M6 42L28 20" stroke="#6b4423" stroke-width="5"/><circle cx="33" cy="15" r="10" fill="#2b2b2e"/><circle cx="30" cy="12" r="3" fill="#777"/>'),
  wbrno:svg('<path d="M3 40l12-12 6 4-9 14z" fill="#7a4a22"/><path d="M15 30L44 4" stroke="#444a52" stroke-width="4"/><path d="M18 30l13-11" stroke="#8a5a30" stroke-width="6"/>')};
 const inv=el('div','','');inv.id='inv';const ctx=el('div','','');ctx.id='ctx';const ghost=el('div','','');ghost.id='ghost';

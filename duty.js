@@ -35,7 +35,7 @@ G.report=text=>{G.X.alerts=[...G.X.alerts.slice(-5),{id:pid+Date.now(),text:Stri
 const seen=new Map();
 setInterval(()=>{if(!started)return;for(const o of G.others()){let m=seen.get(o.id);const shot=o.shot?.id,al=Array.isArray(o.alerts)?o.alerts:[];
  if(!m){seen.set(o.id,{shot,down:false,al:new Set(al.map(a=>a.id)),shotAt:0});m=seen.get(o.id)}
- if(shot!==m.shot){m.shot=shot;if(o.shot?.k==='brno'&&cop()&&!o.rank&&Date.now()-m.shotAt>12000){m.shotAt=Date.now();alertCard('cop','🚨 إطلاق نار',o.x,o.z)}}
+ if(shot!==m.shot){m.shot=shot;if(['brno','tariq','ak','shotgun'].includes(o.shot?.k)&&cop()&&!o.rank&&Date.now()-m.shotAt>12000){m.shotAt=Date.now();alertCard('cop','🚨 إطلاق نار',o.x,o.z)}}
  for(const a of al)if(a&&!m.al.has(a.id)){m.al.add(a.id);if(cop()&&Number.isFinite(a.x))alertCard('cop','🚨 '+a.text,a.x,a.z)}
  if(!!o.down!==m.down){m.down=!!o.down;if(m.down&&med())alertCard('med','🚑 شخص ساقط',o.x,o.z)}}},300);
 
@@ -99,7 +99,7 @@ setInterval(()=>{if(!started)return;G.X.med=med();G.X.down=S.down?true:null;G.X.
  G.X.vit={hp:S.down?0:G.hp(),food:Math.round(S.food??100),water:Math.round(S.water??100)};G.X.card={no:S.idno,blood:S.blood,record:S.record||0,job:JOB[S.job]||(S.farm?'فلاح':'عاطل')}},400);
 
 // ===== قائمة F6 =====
-const WP={sword:'🗡️ سيف',mik:'🏏 مكوار',brno:'🔫 برنو'};
+const WP={sword:'🗡️ سيف',mik:'🏏 مكوار',brno:'🔫 برنو',khanjar:'🔪 خنجر',tariq:'🔫 مسدس طارق',shotgun:'🔫 شوزن',ak:'🔫 كلاشنكوف'};
 let working=false;
 function near_(o){if(!o){say('اللاعب طلع');G.close();return false}if(dist(o)>4.5){say('قرّب من اللاعب');return false}return true}
 const who=o=>known.has(String(o.id))?esc(o.name||'لاعب'):'مواطن';

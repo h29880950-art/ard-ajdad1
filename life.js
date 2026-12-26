@@ -43,7 +43,7 @@ actions=()=>{const A=act(),a=(label,fn,ok=true)=>A.unshift({label,fn,ok}),r=G.ra
  if(G.mounted())A.push({label:'🐎 انزل من الحصان',fn:()=>G.ride(),ok:true});else{const f=G.free();if(f&&Math.hypot(S.x-f.g.position.x,S.z-f.g.position.z)<3)a('🐎 اركب الحصان',()=>G.mount())}
  if(at(P0.x,P0.z+1.8))a('👮 خدمات المركز',()=>G.police());
  if(at(P0.x+3.6,P0.z-1.4)&&r==='minister')a('🏛️ مكتب الوزير',()=>G.minister());
- if(at(P0.x+4.4,P0.z+1.4))a('🔫 محل السلاح',()=>G.armory());
+ if(r&&at(P0.x+4.4,P0.z+1.4))a('🗄️ مخزن سلاح الشرطة',()=>G.armory());
  if(r&&at(P0.x,P0.z+1.8))a('📒 سجل المخالفات',()=>G.records());
  if(at(H0.x+4,H0.z-2.8,2.2))a('🩺 عالج جروحك ('+fmt(2000)+')',()=>{if(pay(2000)){G.heal();say('تعالجت، صحتك تمام')}},S.money>=2000);
  return A};
@@ -54,7 +54,7 @@ const css=document.createElement('style');css.textContent=`#use{position:fixed;l
 #bigmap{position:fixed;inset:0;z-index:8;background:#000c;display:none;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:10px;overflow:auto;touch-action:auto}#bigmap canvas{max-height:92vh;max-width:96vw;border:2px solid #4a434f;border-radius:10px;cursor:crosshair}#bigmap .l{display:flex;flex-direction:column;gap:5px;max-height:92vh;overflow:auto}#bigmap button{background:#2d2833;border-color:#4a434f;font-size:13px;padding:7px 12px}`;document.head.append(css);
 const box_=document.createElement('div');box_.id='use';document.body.append(box_);
 let sel=0,key='';
-const busy=()=>['shop','panel','inv','bigmap','amenu'].some(i=>{const e=$(i);return e&&e.style.display&&e.style.display!=='none'});
+const busy=()=>['shop','panel','inv','bigmap','amenu','gunshop','mm'].some(i=>{const e=$(i);return e&&e.style.display&&e.style.display!=='none'});
 function prompt_(){const show=started&&acts.length&&!busy();box_.style.display=show?'flex':'none';if(!show)return;if(sel>=acts.length)sel=0;const k=sel+acts.map(a=>a.label+a.ok).join('|');if(k===key)return;key=k;
  box_.replaceChildren(...acts.map((a,i)=>{const d=document.createElement('div'),b=document.createElement('b'),t=document.createElement('span');b.textContent='E';t.textContent=a.label;d.className=(i===sel?'on ':'')+(a.ok?'':'no');d.append(b,t);return d}),...(acts.length>1?[Object.assign(document.createElement('small'),{textContent:'عجلة الماوس أو R للاختيار'})]:[]))}
 setInterval(prompt_,100);
@@ -70,7 +70,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||!started)return;
 const view0=view;view=(dt,m)=>{view0(dt,m);if(jy>0){if(S.view===0)cam.position.y+=jy;else P.g.position.y+=jy}};
 if(matchMedia('(pointer:coarse)').matches){const d=document.createElement('div');d.style.cssText='position:fixed;right:84px;bottom:200px;display:flex;flex-direction:column;gap:8px;z-index:3';document.body.append(d);for(const[t,f]of[['🦘',jump],['🏃',b=>{runOn=!runOn;G.sprint=runOn;b.style.background=runOn?'#1f6f78':''}],['📯',()=>G.call()],['🗺️',()=>toggleMap()]]){const b=document.createElement('button');b.textContent=t;b.style.cssText='width:52px;height:52px;border-radius:50%;font-size:20px;padding:0';b.onpointerdown=e=>{e.preventDefault();f(b)};d.append(b)}}
 // ===== الخريطة الكبيرة =====
-const PLACES=[['👮 مركز الشرطة',34,-1],['🛒 السوق',-8,0],['🏥 المستشفى',14,26],['🐎 الاسطبل',52,44],['🍢 مطعم بغداد',31,26],['⛲ الحديقة',20,45],['🏦 مكتب العقار',-19,9],['🏗️ موقع البنا',19,1],['🌾 المزارع',0,98],['🏠 حي البيوت',-28,40],['🏛️ زقورة أور',58,60],['🎣 مرسى الصيادين',-50,-17]];
+const PLACES=[['👮 مركز الشرطة',34,-1],['🔫 محل السلاح',13,-7.5],['🛒 السوق',-8,0],['🏥 المستشفى',14,26],['🐎 الاسطبل',52,44],['🍢 مطعم بغداد',31,26],['⛲ الحديقة',20,45],['🏦 مكتب العقار',-19,9],['🏗️ موقع البنا',19,1],['🌾 المزارع',0,98],['🏠 حي البيوت',-28,40],['🏛️ زقورة أور',58,60],['🎣 مرسى الصيادين',-50,-17]];
 const big=document.createElement('div');big.id='bigmap';const cv_=document.createElement('canvas');cv_.width=900;cv_.height=1150;const side=document.createElement('div');side.className='l';big.append(cv_,side);document.body.append(big);
 const X0=-74,Z0=-30,K=5.9,MX=x=>(x-X0)*K,MZ=z=>(z-Z0)*K;
 let way=null;const beam=cyl(.3,.3,30,0xb04cff,0,15,0);beam.material=new THREE.MeshBasicMaterial({color:0xb04cff,transparent:true,opacity:.4,depthWrite:false});beam.castShadow=false;beam.visible=false;const dot=[0,-999,'#b04cff','📍'];G.dots.push(dot);

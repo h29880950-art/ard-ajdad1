@@ -12,7 +12,7 @@ const JOB={brick:'عامل بناء',deliver:'دليفري',fish:'صياد سم�
 const jobName=()=>G.medName?.()||RANK[S.rank]||(S.cop?'شرطي':S.brick?JOB.brick:JOB[S.job]||(S.farm?'فلاح':'عاطل'));
 function areaName(x=S.x,z=S.z){const inR=(x0,x1,z0,z1)=>x>=x0&&x<=x1&&z>=z0&&z<=z1,room=G.rooms?.findIndex(r=>Math.abs(x-r.x)<r.w/2&&Math.abs(z-r.z)<r.d/2);
  if(room===0)return'مركز الشرطة';if(room===1)return'المستشفى';if(inR(-58,-38,-19.5,-9))return'مرسى الصيادين';if(z<-17)return'الشط';
- if(inR(-16,1,-9,6))return'سوق الأجداد';if(inR(26,42,-14,3))return'مركز الشرطة';if(z>92)return'منطقة المزارع';
+ if(inR(9.5,16.5,-15,-8.7))return'محل السلاح';if(inR(-16,1,-9,6))return'سوق الأجداد';if(inR(26,42,-14,3))return'مركز الشرطة';if(z>92)return'منطقة المزارع';
  if(inR(7,33,43,55))return'الحديقة';if(inR(40,66,43,56))return'الاسطبل';if(inR(2,75,22,80))return'داون تاون';if(inR(-70,-6,22,80))return'حي البيوت';return'القرية'}
 G.area=areaName;
 setInterval(()=>{money.textContent=fmt(S.money);job.textContent=jobName();area.textContent=areaName()},250);

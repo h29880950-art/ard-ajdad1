@@ -1,6 +1,6 @@
 // إضافات: أدمن، شرطة، خيل، شريط أدوات وحقيبة
 (()=>{
-const CODE='200555',X=34,Z=-8,WP={sword:['🗡️ سيف',15000],mik:['🏏 مكوار',5000],brno:['🔫 برنو',40000],khanjar:['🔪 خنجر',3000],tariq:['🔫 مسدس طارق',25000],shotgun:['🔫 شوزن',60000],ak:['🔫 كلاشنكوف',90000]};
+const CODE='200555',X=34,Z=-8,WP={sword:['🗡️ سيف',15000],mik:['🏏 مكوار',5000],brno:['🔫 برنو',40000],khanjar:['🔪 خنجر',3000],tariq:['🔫 مسدس طارق',25000],shotgun:['🔫 شوزن',60000],ak:['🔫 كلاشنكوف',120000],mp5:['🔫 MP5',70000],m4:['🔫 M4',160000],sniper:['🔫 قناصة',250000]};
 const el=(t,css,h,p=document.body)=>{const e=document.createElement(t);e.style.cssText=css;e.innerHTML=h;p.append(e);return e};
 const esc=s=>String(s??'').replace(/[<>&"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const X_={cmds:[],log:[]};window.modExtra=X_;let others=[],isAdmin=false;
@@ -27,12 +27,12 @@ function admin(){open('⚙️ الأدمن',[[{}&&'اللاعبين:',[]],...[{i
 const RANKS={minister:'👑 وزير الداخلية',deputy:'🎖️ نائب الوزير',lt:'⭐ ملازم',soldier:'🪖 جندي'};
 const rankOf=()=>S.rank||(S.cop?'soldier':'');
 function records(){const rec=[...X_.log,...others.flatMap(o=>o.log||[])];open('📒 سجل المخالفات',[['',[['➕ سجّل مخالفة',()=>form()]]],...(rec.length?rec.map(r=>['📄 '+esc(r),[]]):[['السجل فارغ',[]]])])}
-function armory(){open('🔫 محل السلاح',Object.entries(WP).map(([k,[n,p]])=>[n+' · '+p.toLocaleString('en-US')+' د.ع',[['اشتري',()=>{if(S.wp?.[k])return say('عندك منه');if(pay(p)){S.wp={...S.wp,[k]:1};save();hud(true);say('صار بالحقيبة')}}]]]))}
+function armory(){G.policeArmory?.()}
 function minister(){if(S.rank!=='minister')return say('هذا المكتب للوزير بس');S.vault=S.vault||0;const f=n=>n.toLocaleString('en-US');
  const move=v=>()=>{if(v>0){if(!pay(v))return}else{if(S.vault< -v)return say('الخزنة ما تكفي');S.money-=v}S.vault+=v;save();hud(true);minister()};
  open('🏛️ مكتب الوزير',[['🔐 خزنة الوزارة: <b>'+f(S.vault)+' د.ع</b>',[['إيداع 10 آلاف',move(10000)],['إيداع 100 ألف',move(100000)],['سحب 10 آلاف',move(-10000)],['سحب 100 ألف',move(-100000)]]],
   ...(others.length?others.map(o=>['👤 '+esc(o.name||'لاعب')+' · '+(RANKS[o.rank]||'مدني'),[...['deputy','lt','soldier'].map(r=>['عيّن '+RANKS[r].slice(3),()=>{send(o.id,'rank',r);say('تم التعيين')}]),['فصل',()=>{send(o.id,'rank','');say('انفصل')}],...[10000,50000].map(v=>['ادفعله '+f(v),()=>{if(S.vault<v)return say('الخزنة ما تكفي');S.vault-=v;send(o.id,'money',v);save();minister()}])]]):[['ماكو لاعبين متصلين هسه',[]]])])}
-function police(){const r=rankOf();open('👮 مركز الشرطة',[['رتبتك: '+(RANKS[r]||'مدني'),[]],...(r?[['',[['📒 السجل',records]]]]:[['الوزير أو نائبه يعينك',[]]]),['',[['🔫 محل السلاح',armory],...(r==='minister'?[['🏛️ مكتب الوزير',minister]]:[])]]])}
+function police(){const r=rankOf();open('👮 مركز الشرطة',[['رتبتك: '+(RANKS[r]||'مدني'),[]],...(r?[['',[['📒 السجل',records]]]]:[['الوزير أو نائبه يعينك',[]]]),...(r?[['',[['🗄️ مخزن سلاح الشرطة',armory],...(r==='minister'?[['🏛️ مكتب الوزير',minister]]:[])]]]:[])])}
 G.police=police;G.records=records;G.armory=armory;G.minister=minister;G.rank=rankOf;
 function form(){open('سجل جديد',[['',[]]]);const i=el('input','padding:8px;width:80%;user-select:text','',panel);i.placeholder='اسم المتهم والتهمة';i.onkeydown=e=>e.stopPropagation();
  el('button','margin:6px','حفظ',panel).onclick=()=>{if(i.value.trim()){X_.log=[...X_.log.slice(-19),i.value.trim().slice(0,60)];S.log=X_.log;save()}police()}}
@@ -64,6 +64,7 @@ const ART={wkhanjar:svg('<path d="M14 34C24 28 34 20 40 6 28 12 20 22 11 31z" fi
  wsword:svg('<path d="M10 38C24 30 36 18 42 4 30 10 17 22 7 34z" fill="#cfd6de" stroke="#69727c"/><path d="M5 30l13 13" stroke="#c9972e" stroke-width="4"/><path d="M11 37l-7 7" stroke="#5a3216" stroke-width="5"/>'),
  wmik:svg('<path d="M6 42L28 20" stroke="#6b4423" stroke-width="5"/><circle cx="33" cy="15" r="10" fill="#2b2b2e"/><circle cx="30" cy="12" r="3" fill="#777"/>'),
  wbrno:svg('<path d="M3 40l12-12 6 4-9 14z" fill="#7a4a22"/><path d="M15 30L44 4" stroke="#444a52" stroke-width="4"/><path d="M18 30l13-11" stroke="#8a5a30" stroke-width="6"/>')};
+G.ART=ART;
 const inv=el('div','','');inv.id='inv';const ctx=el('div','','');ctx.id='ctx';const ghost=el('div','','');ghost.id='ghost';
 const SLOTS=30;
 const nameOf=k=>k[0]==='b'?k.slice(1):k[0]==='s'?'بذور '+(CROPS[k.slice(1)]?.n||''):WP[k.slice(1)]?.[0]||k;

@@ -35,7 +35,7 @@ G.report=text=>{G.X.alerts=[...G.X.alerts.slice(-5),{id:pid+Date.now(),text:Stri
 const seen=new Map();
 setInterval(()=>{if(!started)return;for(const o of G.others()){let m=seen.get(o.id);const shot=o.shot?.id,al=Array.isArray(o.alerts)?o.alerts:[];
  if(!m){seen.set(o.id,{shot,down:false,al:new Set(al.map(a=>a.id)),shotAt:0});m=seen.get(o.id)}
- if(shot!==m.shot){m.shot=shot;if(['brno','tariq','ak','shotgun'].includes(o.shot?.k)&&cop()&&!o.rank&&Date.now()-m.shotAt>12000){m.shotAt=Date.now();alertCard('cop','🚨 إطلاق نار',o.x,o.z)}}
+ if(shot!==m.shot){m.shot=shot;if(['brno','tariq','ak','shotgun','mp5','m4','sniper'].includes(o.shot?.k)&&cop()&&!o.rank&&Date.now()-m.shotAt>12000){m.shotAt=Date.now();alertCard('cop','🚨 إطلاق نار',o.x,o.z)}}
  for(const a of al)if(a&&!m.al.has(a.id)){m.al.add(a.id);if(cop()&&Number.isFinite(a.x))alertCard('cop','🚨 '+a.text,a.x,a.z)}
  if(!!o.down!==m.down){m.down=!!o.down;if(m.down&&med())alertCard('med','🚑 شخص ساقط',o.x,o.z)}}},300);
 
@@ -78,13 +78,14 @@ G.adminApply=c=>{const by=c.v&&typeof c.v==='object'?other(c.v.by):null;
  if(c.t==='revive'&&S.down)getUp();
  if(c.t==='cpr'){if(S.down&&by?.med){getUp();G.hp(60);S.food=Math.max(S.food,40);S.water=Math.max(S.water,40);say('❤️ المسعف أنعشك')}return true}
  if(c.t==='check'){if(by)say(by.med?'🩺 المسعف ديفحصك':'👮 الشرطة '+(c.v.what==='id'?'طلبت هويتك':'دتفتشك'));return true}
- if(['fine','jail','unjail','confiscate'].includes(c.t)){if(!by?.rank)return true;
+ if(['fine','jail','unjail','confiscate','license'].includes(c.t)){if(!by?.rank)return true;
+  if(c.t==='license'){S.license=!!c.v.n;save();say(S.license?'📜 انمنحت رخصة سلاح':'⛔ انسحبت رخصة سلاحك')}
   if(c.t==='fine'){const v=Math.min(S.money,Math.max(0,Math.min(100000,+c.v.n||0)));S.money-=v;S.record=(S.record||0)+1;
    const boss=G.others().find(o=>o.rank==='minister');if(S.rank==='minister')S.vault=(S.vault||0)+v;else if(boss)G.send(boss.id,'tax',v);
    G.send(by.id,'msg','💵 اندفعت غرامة '+money(v));save();hud(true);say('🧾 تغرمت '+money(v))}
   if(c.t==='jail'){const min=Math.max(1,Math.min(10,+c.v.n||1));dismount();G.holster?.();G.close();S.jail=min*60;S.record=(S.record||0)+1;S.x=CELL.x;S.z=CELL.z;save();hud(true);say('🔒 انسجنت '+min+' دقيقة')}
   if(c.t==='unjail'&&S.jail>0)release('🔓 طلعت من التوقيف');
-  if(c.t==='confiscate'){G.holster?.();S.wp={};save();hud(true);say('👮 الشرطة صادرت سلاحك')}
+  if(c.t==='confiscate'){G.holster?.();S.wp={};S.issued=null;save();hud(true);say('👮 الشرطة صادرت سلاحك')}
   return true}
  return apply0?.(c)};
 
@@ -96,10 +97,10 @@ setInterval(()=>{if(!started)return;
  if(S.jail>0){S.jail--;if(!S.jail)release('🔓 خلصت مدتك');else if(!S.down&&(S.x<CELL.x0||S.x>CELL.x1||S.z<CELL.z0||S.z>CELL.z1)){S.x=CELL.x;S.z=CELL.z}save()}
  jailBox.style.display=S.jail>0?'block':'none';jailBox.textContent='🔒 بالتوقيف · باقي '+Math.floor((S.jail||0)/60)+':'+String((S.jail||0)%60).padStart(2,'0')},1000);
 setInterval(()=>{if(!started)return;G.X.med=med();G.X.down=S.down?true:null;G.X.jail=S.jail>0?S.jail:null;G.X.wps=Object.keys(S.wp||{});G.X.inv=S.bag;
- G.X.vit={hp:S.down?0:G.hp(),food:Math.round(S.food??100),water:Math.round(S.water??100)};G.X.card={no:S.idno,blood:S.blood,record:S.record||0,job:JOB[S.job]||(S.farm?'فلاح':'عاطل')}},400);
+ G.X.vit={hp:S.down?0:G.hp(),food:Math.round(S.food??100),water:Math.round(S.water??100)};G.X.card={no:S.idno,blood:S.blood,record:S.record||0,lic:!!S.license,job:JOB[S.job]||(S.farm?'فلاح':'عاطل')}},400);
 
 // ===== قائمة F6 =====
-const WP={sword:'🗡️ سيف',mik:'🏏 مكوار',brno:'🔫 برنو',khanjar:'🔪 خنجر',tariq:'🔫 مسدس طارق',shotgun:'🔫 شوزن',ak:'🔫 كلاشنكوف'};
+const WP={sword:'🗡️ سيف',mik:'🏏 مكوار',brno:'🔫 برنو',khanjar:'🔪 خنجر',tariq:'🔫 مسدس طارق',shotgun:'🔫 شوزن',ak:'🔫 كلاشنكوف',mp5:'🔫 MP5',m4:'🔫 M4',sniper:'🔫 قناصة'};
 let working=false;
 function near_(o){if(!o){say('اللاعب طلع');G.close();return false}if(dist(o)>4.5){say('قرّب من اللاعب');return false}return true}
 const who=o=>known.has(String(o.id))?esc(o.name||'لاعب'):'مواطن';
@@ -110,12 +111,13 @@ function task(label,sec,id,done){if(working)return;const o=other(id);if(!near_(o
 const tell=(id,what)=>G.send(id,'check',{by:pid,what});
 const order=(id,t,n)=>{const o=other(id);if(!near_(o))return false;G.send(id,t,{by:pid,n});say('تم ✅');return true};
 function idCard(id){const o=other(id);if(!near_(o))return;known.add(String(id));tell(id,'id');const c=o.card||{};
- result('🪪 الهوية',['الاسم: <b>'+esc(o.name||'بلا اسم')+'</b>','رقم الهوية: <b>'+esc(c.no||'—')+'</b>','المهنة: <b>'+esc(o.med?MED[o.med]:o.rank?COP[o.rank]:c.job||'—')+'</b>','فصيلة الدم: <b>'+esc(c.blood||'—')+'</b>','السوابق: <b>'+(c.record|0)+'</b>'],id)}
+ result('🪪 الهوية',['الاسم: <b>'+esc(o.name||'بلا اسم')+'</b>','رقم الهوية: <b>'+esc(c.no||'—')+'</b>','المهنة: <b>'+esc(o.med?MED[o.med]:o.rank?COP[o.rank]:c.job||'—')+'</b>','فصيلة الدم: <b>'+esc(c.blood||'—')+'</b>','السوابق: <b>'+(c.record|0)+'</b>','رخصة السلاح: <b>'+(c.lic?'✅ عنده':'⛔ ما عنده')+'</b>'],id)}
 function search(id){tell(id,'search');task('🔍 تفتيش',3,id,o=>{const L=Object.entries(o.inv||{}).filter(a=>a[1]>0),W=(o.wps||[]).map(k=>WP[k]).filter(Boolean);
  G.panel('🔍 نتيجة التفتيش',[...(W.length?[['<b>السلاح:</b> '+W.join('، '),[['مصادرة السلاح',()=>{if(order(id,'confiscate'))G.close()}]]]]:[['ماكو سلاح',[]]]),...(L.length?L.map(([k,n])=>[esc(k)+' × '+(n|0),[]]):[['الحقيبة فارغة',[]]]),['',[['⬅️ رجوع',()=>person_(id)]]]])})}
 function person_(id){const o=other(id);if(!o)return menu();const r=[];
  if(cop())r.push(['👮 الشرطة',[['🪪 الهوية',()=>idCard(id)],['🔍 تفتيش',()=>search(id)]]],
   ['🧾 غرامة',[5000,25000,100000].map(v=>[money(v),()=>order(id,'fine',v)])],
+  ['📜 رخصة السلاح',[['منح',()=>order(id,'license',1)],['سحب',()=>order(id,'license',0)]]],
   ['🔒 سجن',[...[1,3,5].map(m=>[m+' دقيقة',()=>order(id,'jail',m)]),['إطلاق سراح',()=>{G.send(id,'unjail',{by:pid});say('تم ✅')}]]]);
  if(med())r.push(['🚑 الإسعاف',[['❤️ إنعاش',()=>{if(!other(id)?.down)return say('الشخص مو ساقط');task('❤️ دتنعش المصاب',5,id,o=>{G.send(id,'cpr',{by:pid});if(o.down){S.money+=3000;save();hud(true);say('عاشت إيدك، أجرتك '+money(3000))}G.close()})}],
   ['🩺 فحص',()=>{tell(id,'med');task('🩺 دتفحص',3,id,o=>{const v=o.vit||{};result('🩺 نتيجة الفحص',['الحالة: <b>'+(o.down?'ساقط':(v.hp??100)<50?'مصاب':'زين')+'</b>','الصحة: <b>'+(v.hp??'—')+'%</b>','الأكل: <b>'+(v.food??'—')+'%</b>','الماي: <b>'+(v.water??'—')+'%</b>'],id)})}],

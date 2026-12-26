@@ -33,7 +33,7 @@ const send=(o,t,v)=>{G.send(o.id,t,v);say('تم ✅')};
 const all=(t,v)=>{everyone().forEach(o=>G.send(o.id,t,v));say('تم ✅')};
 const F=(t,f,d)=>({t,f,d}),M=(t,title,build,d)=>({t,sub:[title,build],d}),T=(t,k,d)=>({t,d,f:()=>{flags[k]=!flags[k]},on:()=>flags[k]}),R=(t,opts,use,d)=>({t,opts,use,d});
 const PLACES=[['السوق',[-8,1]],['مركز الشرطة',[34,-1]],['المستشفى',[14,25]],['الاسطبل',[52,43]],['مرسى الصيادين',[-48,-17]],['المزارع',[0,98]],['حي البيوت',[-28,40]],['زقورة أور',[58,60]]];
-const WEAPONS=[['سيف','sword'],['مكوار','mik'],['خنجر','khanjar'],['مسدس طارق','tariq'],['برنو','brno'],['شوزن','shotgun'],['كلاشنكوف','ak']];
+const WEAPONS=[['سيف','sword'],['مكوار','mik'],['خنجر','khanjar'],['مسدس طارق','tariq'],['برنو','brno'],['شوزن','shotgun'],['كلاشنكوف','ak'],['MP5','mp5'],['M4','m4'],['قناصة','sniper']];
 const invMenu=id=>()=>{const o=everyone().find(o=>o.id===id);if(!o)return[F('اللاعب طلع',()=>{})];const L=Object.entries(o.inv||{});return[...(L.length?L.map(([k,n])=>F(clean(k)+' × '+(n|0),()=>{})):[F('الحقيبة فارغة',()=>{})]),F('🗑️ مسح الحقيبة',()=>send(o,'clearinv'),'يصادر كل أغراضه وسلاحه')]};
 const playerMenu=id=>()=>{const o=everyone().find(o=>o.id===id);if(!o)return[F('اللاعب طلع من السيرفر',()=>{})];const me=id===pid;return[
  F('💀 قتل (Kill)',()=>send(o,'kill'),'يطيّحه ويروح للمستشفى'),

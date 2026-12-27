@@ -1,6 +1,6 @@
 // الأساسيات: المشهد، الحفظ، الأصوات، أدوات البناء
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-const fmt=n=>Math.round(n).toLocaleString('en')+' 🪙';
+const fmt=n=>Math.round(n).toLocaleString('en')+' دينار';
 const SAVE='fursan-rafidain';
 const S={name:'',gold:0,hp:100,food:100,renown:0,weapon:'fist',armor:'rags',shield:false,bow:false,arrows:0,horse:null,owned:['fist'],bag:{},troops:[],castles:{},faction:null,quest:null,x:null,z:null,day:1,clock:0,war:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem(SAVE))||{})}catch(e){}
@@ -11,13 +11,19 @@ function say(t){const d=document.createElement('div');d.textContent=t;$('msg').a
 
 const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 const mobile=matchMedia('(pointer:coarse)').matches;if(mobile)document.body.classList.add('touch');
-R.setPixelRatio(Math.min(devicePixelRatio,mobile?1.25:1.6));R.setSize(innerWidth,innerHeight);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+R.setPixelRatio(Math.min(devicePixelRatio,mobile?1.25:1.6));R.setSize(innerWidth,innerHeight);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;R.domElement.style.filter='saturate(1.08) contrast(1.06)';
 document.body.prepend(R.domElement);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,900);
-scene.fog=new THREE.Fog(0xbcd3e6,90,420);scene.background=new THREE.Color(0xbcd3e6);
+scene.fog=new THREE.Fog(0xaebfcb,70,430);scene.background=new THREE.Color(0xaebfcb);
+const texLoader=new THREE.TextureLoader();
+function img(name,rep=1,color=true,ext='jpg'){const t=texLoader.load('tex/'+name+'.'+ext);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(color)t.encoding=THREE.sRGBEncoding;t.repeat.set(rep,rep);return t}
+// قبة السما (صورة سما حقيقية) وتنعكس إضاءتها على كل شي
+const skyMat=new THREE.MeshBasicMaterial({side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false});
+const skyDome=new THREE.Mesh(new THREE.SphereGeometry(800,48,24),skyMat);skyDome.renderOrder=-1;skyDome.frustumCulled=false;scene.add(skyDome);
+texLoader.load('tex/sky.jpg',t=>{t.encoding=THREE.sRGBEncoding;skyMat.map=t;skyMat.needsUpdate=true;const e=t.clone();e.mapping=THREE.EquirectangularReflectionMapping;e.needsUpdate=true;const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromEquirectangular(e).texture;pm.dispose()});
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
-const hemi=new THREE.HemisphereLight(0xdcecff,0x8a7350,.75);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff0d0,1.25);sun.castShadow=true;sun.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,far:220});sun.shadow.bias=-.0006;scene.add(sun,sun.target);
+const hemi=new THREE.HemisphereLight(0xcfe0ff,0x4f4a32,.35);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe2b4,2.0);sun.castShadow=true;sun.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,far:220});sun.shadow.bias=-.0006;scene.add(sun,sun.target);
 
 // خامات مرسومة
 const lin=c=>new THREE.Color(c).convertSRGBToLinear();
@@ -32,7 +38,12 @@ const TEX={stone:blocks([168,154,128],64,42,45),brick:blocks([190,140,92],42,21,
  mail:canvasTex(128,128,(g,w,h)=>{g.fillStyle='#4a4e55';g.fillRect(0,0,w,h);g.strokeStyle='#c3c8d0';g.lineWidth=1.6;for(let y=0;y<h+8;y+=8)for(let x=0;x<w+8;x+=8){g.beginPath();g.arc(x+(y%16?4:0),y,3.4,0,7);g.stroke()}},3),
  lamellar:canvasTex(128,128,(g,w,h)=>{g.fillStyle='#2b2118';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=20)for(let x=0;x<w;x+=14){const gr=g.createLinearGradient(x,y,x,y+20);gr.addColorStop(0,'#d8b56a');gr.addColorStop(1,'#6e5326');g.fillStyle=gr;g.fillRect(x+1,y+1,12,17);g.fillStyle='#31240f';g.fillRect(x+6,y+4,2,2)}},2)};
 const matCache={};
-function mat(c,tex,o={}){const k=c+'|'+(tex||'')+JSON.stringify(o);return matCache[k]||(matCache[k]=new THREE.MeshStandardMaterial({color:lin(c),map:tex?TEX[tex]:null,roughness:.88,...o}))}
+TEX.stone=img('stone');TEX.brick=img('brick');TEX.wood=img('wood');TEX.cobble=img('cobble');TEX.bark=img('bark');TEX.dirt=img('dirt');
+const NMAP={stone:img('stone_n',1,false),cobble:img('cobble_n',1,false)},BUMP={brick:img('brick_b',1,false)};
+TEX.plaster=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#e9dfc8';g.fillRect(0,0,w,h);for(let i=0;i<70;i++){const x=Math.random()*w,y=Math.random()*h,r=8+Math.random()*40,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(110,90,60,${Math.random()*.16})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)}speck(g,w,h,7000,.12)});
+TEX.tiles=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#3a1c12';g.fillRect(0,0,w,h);for(let r=0;r<9;r++)for(let k=-1;k<10;k++){const x=k*28+(r%2)*14,y=r*30-8,gr=g.createLinearGradient(0,y,0,y+36),l=Math.random()*26;gr.addColorStop(0,`rgb(${78+l},${36+l*.6},${24+l*.4})`);gr.addColorStop(1,`rgb(${168+l},${86+l*.6},${54+l*.4})`);g.fillStyle=gr;g.beginPath();g.moveTo(x+1,y);g.lineTo(x+27,y);g.lineTo(x+27,y+26);g.quadraticCurveTo(x+14,y+40,x+1,y+26);g.fill()}speck(g,w,h,2500,.16)});
+TEX.linen=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#e8e8e8';g.fillRect(0,0,w,h);speck(g,w,h,2600,.16)});
+function mat(c,tex,o={}){const k=c+'|'+(tex||'')+JSON.stringify(o);return matCache[k]||(matCache[k]=new THREE.MeshStandardMaterial({color:lin(c),map:tex?TEX[tex]:null,normalMap:NMAP[tex]||null,bumpMap:BUMP[tex]||null,bumpScale:.04,roughness:.9,envMapIntensity:.45,...o}))}
 // صندوق بخامة تتكرر حسب الحجم الحقيقي
 function boxGeo(w,h,d,tile=2){const g=new THREE.BoxGeometry(w,h,d),uv=g.attributes.uv,F=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let i=0;i<24;i++){const[u,v]=F[i/4|0];uv.setXY(i,uv.getX(i)*u/tile,uv.getY(i)*v/tile)}return g}
 function add(geo,m,x,y,z,parent=scene,shadow=true){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;parent.add(o);return o}

@@ -66,9 +66,9 @@ function interact(){audio();if(uiOpen())return closeUI();if(near&&alive(me)){if(
 function toggleHorse(){if(!S.horse)return say('ما عندك حصان، اشتريه من الاسطبل بالمدينة');me.horse=me.horse?null:S.horse;job=null;view_(me)}
 
 // ===== إعادة حق المقاتل =====
-function reward(t){const gold=t.side==='guard'?rand(45,110)|0:t.side==='bandit'?rand(14,45)|0:0,ren=t.side==='guard'?4:t.side==='bandit'?2:5;S.gold+=gold;S.renown+=ren;if(gold){SFX.coin();say('⚔️ +'+gold+' 🪙 · +'+ren+' سمعة')}
+function reward(t){const gold=t.side==='guard'?rand(45,110)|0:t.side==='bandit'?rand(14,45)|0:0,ren=t.side==='guard'?4:t.side==='bandit'?2:5;S.gold+=gold;S.renown+=ren;if(gold){SFX.coin();say('⚔️ +'+gold+' دينار · +'+ren+' سمعة')}
  if(S.quest?.type==='kill'&&t.side==='bandit'&&++S.quest.got>=S.quest.need)questDone();for(const r of S.troops)if(Math.random()<.25)r.xp++;save()}
-function onMyDeath(){job=null;me.horse=null;closeUI();const lost=Math.floor(S.gold*.1);S.gold-=lost;say('💀 انصبت! خسرت '+lost+' 🪙');
+function onMyDeath(){job=null;me.horse=null;closeUI();const lost=Math.floor(S.gold*.1);S.gold-=lost;say('💀 انصبت! خسرت '+lost+' دينار');
  setTimeout(()=>{const c=CITIES.reduce((a,b)=>dist(a,me)<dist(b,me)?a:b);me.x=c.x+2;me.z=c.z+10;me.hp=me.max*.6;me.dead=0;for(const u of local.values())if(u.side===pid){u.x=me.x+rand(-3,3);u.z=me.z+rand(1,5)}say('صحيت في '+c.n)},4500)}
 function newDay(){S.day++;let inc=0;for(const c of CASTLES)if(S.castles[c.id])inc+=c.guards*22;if(S.faction!=null)inc+=25+tier()*25;let wage=0,gone=0;
  for(let i=S.troops.length-1;i>=0;i--){const w=TROOPS[S.troops[i].t].wage;if(S.gold+inc-wage>=w)wage+=w;else{S.troops.splice(i,1);gone++}}
@@ -118,38 +118,52 @@ function openMap(){document.exitPointerLock?.();closeUI();$('map').style.display
 $('map').addEventListener('click',e=>{const r=$('map').getBoundingClientRect();const p={x:(e.clientX-r.left)/r.width*W*2-W,z:(e.clientY-r.top)/r.height*W*2-W};waypoint=waypoint&&dist(p,waypoint)<14?null:p;drawMap()});
 
 // ===== الناس بالمدن =====
-const civ=SPOTS.filter(s=>s.kind==='npc').map((s,i)=>({x:s.x,z:s.z,h:s.h,home:s,female:s.female,look:s.female?{m:'f06',female:true,tint:[0xd8b0a0,0x9ab0c8,0xc0c890][i%3]}:s.look==='lord'?{m:'m19',tint:0xffffff}:s.look==='smith'?{m:'m21',tint:0x6a5a4a}:{m:['m15','m21','m19'][i%3],tint:[0xd8c8a0,0xa8b8c8,0xc8a890,0xf0f0e8][i%4]}}));
-for(const c of[...CITIES,...VILLAGES]){const city=CITIES.includes(c);for(let i=0;i<(city?5:3);i++){const fem=i%2===1,h={x:c.x+(city?0:2),z:c.z+(city?0:-6)};civ.push({x:h.x+rand(-7,7),z:h.z+rand(-6,6),h:rand(0,6),home:h,walk:true,wait:rand(0,4),female:fem,look:fem?{m:'f06',female:true,tint:[0x8a9ac0,0xc88a8a,0x90a888,0x555560][i%4]}:{m:['m15','m21','m19'][i%3],tint:[0xc8b890,0x8a9aa8,0xb89a80][i%3]}})}}
-function civilians(dt){for(const n of civ){const d=dist(n,me);if(d>70){if(n.c){removeChar(n.c);n.c=null}continue}if(!n.c){n.c=makeChar(n.look)}let sp=0;
+const folk=i=>[{m:'m07',outfit:'peasant'},{m:'m07',outfit:'peasant2'},{m:'m05',outfit:'leather'},{m:'m10',outfit:'gambeson',tint:0x9a7a5a}][i%4];
+const woman=i=>({m:'f06',female:true,tint:[0x8a7a9a,0xb08a6a,0x8a9a70,0x70808a,0x9a5a4a][i%5]});
+const civ=SPOTS.filter(s=>s.kind==='npc').map((s,i)=>({x:s.x,z:s.z,h:s.h,home:s,female:s.female,look:s.female?woman(i):s.look==='lord'?{m:'m05',outfit:'lamellar'}:s.look==='smith'?{m:'m05',outfit:'leather'}:folk(i)}));
+for(const c of[...CITIES,...VILLAGES]){const city=CITIES.includes(c);for(let i=0;i<(city?6:4);i++){const fem=i%2===1,h={x:c.x+(city?0:2),z:c.z+(city?0:-6)};civ.push({x:h.x+rand(-7,7),z:h.z+rand(-6,6),h:rand(0,6),home:h,walk:true,wait:rand(0,4),female:fem,look:fem?woman(i):folk(i)})}
+ if(city)for(const s of[-1,1])civ.push({x:c.x+s*3,z:c.z+36,h:0,home:{x:c.x+s*3,z:c.z+36},look:{m:'m07',outfit:'mail'},guard:true})}
+function civilians(dt){for(const n of civ){const d=dist(n,started?me:{x:0,z:0});if(d>70){if(n.c){removeChar(n.c);n.c=null}continue}if(!n.c){n.c=makeChar(n.look);if(n.guard)equip(n.c,{weapon:'spear',armor:'mail',shield:true,team:FACTIONS[CITIES.reduce((a,b)=>dist(a,n)<dist(b,n)?a:b).f].c,hat:true})}let sp=0;
   if(n.walk){if(n.wait>0)n.wait-=dt;else{if(!n.to)n.to={x:n.home.x+rand(-10,10),z:n.home.z+rand(-9,11)};const dx=n.to.x-n.x,dz=n.to.z-n.z,l=Math.hypot(dx,dz),ox=n.x,oz=n.z;if(l<.5||d<1.5){n.to=null;n.wait=rand(1,5)}else{sp=1.25;n.x+=dx/l*sp*dt;n.z+=dz/l*sp*dt;collide(n,.35);n.h=Math.atan2(dx,dz);if(Math.hypot(n.x-ox,n.z-oz)<sp*dt*.3)n.to=null}}}
   else if(d<3)n.h=Math.atan2(me.x-n.x,me.z-n.z);
-  n.c.g.position.set(n.x,0,n.z);n.c.g.rotation.y=n.h;animate(n.c,dt,{speed:sp})}}
+  n.c.g.position.set(n.x,HT(n.x,n.z),n.z);n.c.g.rotation.y=n.h;animate(n.c,dt,{speed:sp})}}
 
 // ===== الحلقة =====
 function movePlayer(dt){let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-touch.my,r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+touch.mx;
- me.speed=0;me.h=yaw;if(!canAct()){return}const l=Math.hypot(f,r);me.block=blocking&&!bowMode&&!me.atk?mouseDir:null;
+ me.speed=0;me.h=yaw;if(!canAct()){vel.x=vel.z=0;return}const l=Math.hypot(f,r);me.block=blocking&&!bowMode&&!me.atk?mouseDir:null;
  const run=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(touch.mx,touch.my)>.96)&&stamina>5;
- if(l<.15){stamina=Math.min(100,stamina+dt*14);return}f/=Math.max(1,l);r/=Math.max(1,l);job=null;
+ if(l<.15){stamina=Math.min(100,stamina+dt*14);const k=Math.min(1,dt*(me.horse?3:12));vel.x-=vel.x*k;vel.z-=vel.z*k;glide(dt);return}f/=Math.max(1,l);r/=Math.max(1,l);job=null;
  let sp=me.horse?HORSES[me.horse].sp*(run?1:.45):run?6.2:3.2;if(me.block||me.atk||drawT>=0)sp*=me.horse?.8:.5;if(S.food<=0)sp*=.75;if(f<0)sp*=.6;
  stamina=clamp(stamina+dt*(run&&!me.horse?-11:8),0,100);
- const dx=Math.sin(yaw)*f-Math.cos(yaw)*r,dz=Math.cos(yaw)*f+Math.sin(yaw)*r,ox=me.x,oz=me.z;me.x+=dx*sp*dt;me.z+=dz*sp*dt;collide(me,me.horse?.75:.4);me.speed=Math.hypot(me.x-ox,me.z-oz)/Math.max(dt,.001)*Math.min(1,l);
- if(me.horse){me.moveH=Math.atan2(dx,dz);if(f<0&&Math.abs(r)<.2)me.moveH=yaw}}
-function drawUnit(u,dt){const far=dist(u,me)>120;if(far){if(u.c){dropView(u)}return}view_(u);const c=u.c;c.g.position.set(u.x,0,u.z);
- if(u.mount){const m=u.mount;if(u.speed>.5){const want=u===me?u.moveH??u.h:u.h;m.g.rotation.y+=angle(want-m.g.rotation.y)*Math.min(1,dt*7)}else m.g.rotation.y+=angle(u.h-m.g.rotation.y)*Math.min(1,dt*3);m.g.position.x=u.x;m.g.position.z=u.z;gait(m,dt,u.speed);
-  const lean=u.speed>9?.28:.03;c.g.position.set(u.x-Math.sin(m.g.rotation.y)*.05,.72+m.bob,u.z-Math.cos(m.g.rotation.y)*.05);c.g.rotation.y=u.atk||u.useBow||u===me?m.g.rotation.y+clamp(angle(u.h-m.g.rotation.y),-1,1):m.g.rotation.y}
+ const dx=Math.sin(yaw)*f-Math.cos(yaw)*r,dz=Math.cos(yaw)*f+Math.sin(yaw)*r;const k=Math.min(1,dt*(me.horse?2.6:11));vel.x+=(dx*sp-vel.x)*k;vel.z+=(dz*sp-vel.z)*k;
+ glide(dt);if(me.horse){me.moveH=Math.atan2(dx,dz);if(f<0&&Math.abs(r)<.2)me.moveH=yaw}}
+const vel={x:0,z:0};function glide(dt){const ox=me.x,oz=me.z;me.x+=vel.x*dt;me.z+=vel.z*dt;collide(me,me.horse?.75:.4);me.speed=Math.hypot(me.x-ox,me.z-oz)/Math.max(dt,.001);if(me.speed<.25)me.speed=0}
+function drawUnit(u,dt){const far=dist(u,me)>120;if(far){if(u.c){dropView(u)}return}view_(u);const c=u.c;const gy=HT(u.x,u.z);c.g.position.set(u.x,gy,u.z);
+ if(u.mount){const m=u.mount;if(u.speed>.5){const want=u===me?u.moveH??u.h:u.h;m.g.rotation.y+=angle(want-m.g.rotation.y)*Math.min(1,dt*7)}else m.g.rotation.y+=angle(u.h-m.g.rotation.y)*Math.min(1,dt*3);gait(m,dt,u.speed);m.g.position.set(u.x,gy+m.bob,u.z);if(u.speed>8&&Math.random()<dt*14&&dist(u,me)<40)burst(u.x,gy+.1,u.z,'dust',2);
+  const lean=u.speed>9?.28:.03;c.g.position.set(u.x-Math.sin(m.g.rotation.y)*.05,gy+.72+m.bob,u.z-Math.cos(m.g.rotation.y)*.05);c.g.rotation.y=u.atk||u.useBow||u===me?m.g.rotation.y+clamp(angle(u.h-m.g.rotation.y),-1,1):m.g.rotation.y}
  else c.g.rotation.y=u.h;
  animate(c,dt,{speed:u.horse?0:u.speed,ride:u.horse?Math.max(.1,u.speed):0,atk:u.atk,block:u.block,dead:!!u.dead,aim:u===me?drawT>=0:u.aim>0,work:u===me&&job&&job.t>0});
  if(u.tag){u.tag.visible=alive(u)&&(u.kind==='player'||dist(u,me)<18);u.tag.position.y=u.horse?2.1:2.15}}
-function camera(){const ride=!!me.horse,d=ride?5.6:bowMode&&drawT>=0?2:3.8,hy=ride?2.6:1.75,cp=Math.cos(pitch),side=bowMode&&drawT>=0?.6:.45,rx=-Math.cos(yaw)*side,rz=Math.sin(yaw)*side;
- let k=1;for(let t=.15;t<=1;t+=.07){const x=me.x+rx-Math.sin(yaw)*cp*d*t,z=me.z+rz-Math.cos(yaw)*cp*d*t,y=hy+Math.sin(pitch)*d*t;if(y<4.5&&walls.some(w=>Math.abs(z-RIVER.z)>7&&x>w.x0-.15&&x<w.x1+.15&&z>w.z0-.15&&z<w.z1+.15)){k=Math.max(.12,t-.1);break}}
- cam.position.set(me.x+rx-Math.sin(yaw)*cp*d*k,Math.max(.35,hy+Math.sin(pitch)*d*k),me.z+rz-Math.cos(yaw)*cp*d*k);cam.lookAt(me.x+rx+Math.sin(yaw)*cp*6,hy-.15-Math.sin(pitch)*6,me.z+rz+Math.cos(yaw)*cp*6)}
+let camK=1,camY=null,fov=65;
+function camera(dt=.016){const ride=!!me.horse,aim=bowMode&&drawT>=0,d=ride?5.8:aim?2:4,hy=ride?2.65:1.8,cp=Math.cos(pitch),side=aim?.6:.5,rx=-Math.cos(yaw)*side,rz=Math.sin(yaw)*side,gy=HT(me.x,me.z);
+ camY=camY==null||Math.abs(camY-gy)>6?gy:camY+(gy-camY)*Math.min(1,dt*10);
+ let k=1;for(let t=.15;t<=1;t+=.07){const x=me.x+rx-Math.sin(yaw)*cp*d*t,z=me.z+rz-Math.cos(yaw)*cp*d*t,y=hy+Math.sin(pitch)*d*t;if(y<5&&walls.some(w=>Math.abs(z-RIVER.z)>7&&x>w.x0-.15&&x<w.x1+.15&&z>w.z0-.15&&z<w.z1+.15)){k=Math.max(.12,t-.1);break}}
+ camK+=(k-camK)*Math.min(1,dt*(k<camK?25:4));
+ const x=me.x+rx-Math.sin(yaw)*cp*d*camK,z=me.z+rz-Math.cos(yaw)*cp*d*camK,sk=shake*shake*.22;
+ cam.position.set(x+rand(-sk,sk),Math.max(HT(x,z)+.35,camY+hy+Math.sin(pitch)*d*camK)+rand(-sk,sk),z+rand(-sk,sk));cam.lookAt(me.x+rx+Math.sin(yaw)*cp*6,camY+hy-.15-Math.sin(pitch)*6,me.z+rz+Math.cos(yaw)*cp*6);
+ const want=aim?52:me.speed>(ride?8:4.5)?74:65;fov+=(want-fov)*Math.min(1,dt*5);if(Math.abs(cam.fov-fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}}
 function hud(){const q=S.quest;$('hud').innerHTML=`<div>💰 <b>${fmt(S.gold)}</b></div><div class="bar"><i style="width:${me.hp/me.max*100}%;background:#d8434b"></i></div><div class="bar"><i style="width:${S.food}%;background:#e0a526"></i></div><div class="bar"><i style="width:${stamina}%;background:#4aa3d8"></i></div><div>⭐ ${TIERS[tier()]} · ${Math.floor(S.renown)}</div><div>⚔️ الجيش ${S.troops.length}/${limit()} · 📅 يوم ${S.day}</div>${bowMode?'<div>🏹 '+S.arrows+' سهم</div>':''}`;
  $('place').textContent=placeName(me.x,me.z);
  let task=q?'📜 '+q.text+(q.type==='kill'?' ('+q.got+'/'+q.need+')':''):S.gold<60&&S.weapon==='fist'?'🎯 اشتغل: اگطع حطب (الغابة) أو احصد (القرى) وبيع بالسوق':S.weapon==='fist'?'🎯 اشتري سلاح من الحداد':!S.troops.length?'🎯 جنّد رجال من مختار القرية أو الخان':!Object.keys(S.castles).length?'🎯 قوّي جيشك وخذ قلعة 🏯':'🎯 وسّع ملكك';
  if(waypoint){const d=dist(waypoint,me),a=angle(Math.atan2(waypoint.x-me.x,waypoint.z-me.z)-yaw);task+=' · 📍 '+(Math.abs(a)<.4?'⬆️':Math.abs(a)>2.6?'⬇️':a>0?'⬅️':'➡️')+' '+Math.round(d)+'م';if(d<8)waypoint=null}$('task').textContent=task}
+const NIGHT=new THREE.Color(0x0f1626);
+function compass(){const el_=$('compass'),W_=el_.clientWidth||360,list=[...CITIES.map(c=>[c.x,c.z,'🏰 '+c.n]),...VILLAGES.map(c=>[c.x,c.z,'🏘️']),...CASTLES.map(c=>[c.x,c.z,'🏯']),[FOREST.x,FOREST.z,'🌳'],[MINE.x,MINE.z,'⛏️'],...(waypoint?[[waypoint.x,waypoint.z,'📍']]:[])];
+ while(el_.children.length<list.length)el_.append(document.createElement('span'));[...el_.children].forEach((s,i)=>{const p=list[i];if(!p){s.style.display='none';return}const a=angle(Math.atan2(p[0]-me.x,p[1]-me.z)-yaw);s.style.display=Math.abs(a)<1.25?'block':'none';s.style.left=W_/2-a/1.25*W_/2+'px';const d=Math.hypot(p[0]-me.x,p[1]-me.z),t=p[2]+(Math.abs(a)<.22?' '+Math.round(d)+'م':'');if(s.textContent!==t)s.textContent=t;s.style.opacity=clamp(1.3-d/420,.35,1)})}
 const ringMat=new THREE.MeshBasicMaterial({color:0xffd97a,transparent:true,opacity:.6,depthWrite:false}),ringM=add(new THREE.RingGeometry(.55,.68,28),ringMat,0,.08,0,scene,false);ringM.rotation.x=-Math.PI/2;
 let last=performance.now(),hudT=0,dayT=S.clock||0,hungerT=0;
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;tick(dt)}
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!window.PAUSE){tick(dt);perf(dt)}}
+// إذا الحاسبة ضعيفة نخفف الدقة والحشيش حتى تبقى اللعبة سلسة
+let pT=0,pN=0,lowQ=0;function perf(dt){if(!started||document.hidden||lowQ>1)return;pT+=dt;pN++;if(pT<6)return;if(pN/pT<32){lowQ++;R.setPixelRatio(lowQ>1?.75:1);R.setSize(innerWidth,innerHeight);grassField.thin(lowQ>1?.3:.55);if(lowQ>1){sun.shadow.mapSize.set(1024,1024);sun.shadow.map?.dispose();sun.shadow.map=null}}pT=pN=0}
 function tick(dt){
  if(started){movePlayer(dt);
   if(me.atk){stepAtk(me,dt)}if(drawT>=0){drawT+=dt;if(!canAct()||!bowMode)drawT=-1}
@@ -166,14 +180,15 @@ function tick(dt){
   const threat=everyone().find(u=>u!==me&&u.atk?.p==='w'&&hostile(u,me)&&dist(u,me)<4&&Math.abs(angle(Math.atan2(me.x-u.x,me.z-u.z)-u.h))<1);
   for(const e of $('dir').children){const d=e.dataset.d,p={U:[0,-70],D:[0,70],L:[-70,0],R:[70,0]}[d];e.style.left=p[0]+'px';e.style.top=p[1]+'px';e.style.opacity=threat&&need(threat.atk.dir)===d?1:(me.atk&&me.atk.dir===d||me.block===d)?.55:0;e.style.filter=threat&&need(threat.atk.dir)===d?'hue-rotate(-40deg) saturate(3) scale(1.3)':''}
   if((hudT-=dt)<0){hudT=.15;hud();if($('map').style.display==='block')drawMap()}
-  drawUnit(me,dt);for(const u of local.values())drawUnit(u,dt);for(const u of remote.values())drawUnit(u,dt);civilians(dt);camera()}
- else{const t=performance.now()/9000;cam.position.set(Math.sin(t)*75,28,Math.cos(t)*75);cam.lookAt(0,3,0)}
- ringM.visible=!!(started&&near&&near.r<4);if(ringM.visible)ringM.position.set(near.x,.08,near.z);
+  drawUnit(me,dt);for(const u of local.values())drawUnit(u,dt);for(const u of remote.values())drawUnit(u,dt);civilians(dt);camera(dt);stepBits(dt);compass()}
+ else{const t=performance.now()/22000+.6;cam.position.set(Math.sin(t)*82,19,Math.cos(t)*82);cam.lookAt(0,5,0);civilians(0)}
+ ringM.visible=!!(started&&near&&near.r<4);if(ringM.visible)ringM.position.set(near.x,HT(near.x,near.z)+.1,near.z);
  if(flags.all){const t=performance.now()/1000;for(const f of flags.all){const p=f.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)/2.2;p.setZ(i,Math.sin(x*7-t*5)*.16*x)}p.needsUpdate=true}}
  for(const c of CASTLES){const o=ownerOfCastle(c.id);for(const f of flags[c.id])f.material.color.copy(lin(!o?0x26221f:o.side===pid?0xd8a021:0x2b6bd0))}
- sun.position.set(me.x+40,70,me.z+25);sun.target.position.set(me.x,0,me.z);
+ const fx=started?me.x:0,fz=started?me.z:0,fy=HT(fx,fz);sun.position.set(fx+45,fy+48,fz+28);sun.target.position.set(fx,fy,fz);
  const night=(Math.cos((dayT/360)*Math.PI*2+Math.PI)+1)/2;const k=started?clamp((night-.62)*2.6,0,1):0; // الليل
- sun.intensity=1.25-k*.95;hemi.intensity=.75-k*.4;scene.background.set(0xbcd3e6).lerp(new THREE.Color(0x141c33),k);scene.fog.color.copy(scene.background);
+ sun.intensity=2-k*1.7;hemi.intensity=.35-k*.12;R.toneMappingExposure=1-k*.45;scene.fog.color.set(0xaebfcb).lerp(NIGHT,k);scene.background.copy(scene.fog.color);skyMat.color.setScalar(1-k*.85);skyDome.position.copy(cam.position);
+ grassField.update(cam.position.x,cam.position.z);waterN.offset.x=performance.now()/90000%1;waterN.offset.y=performance.now()/60000%1;
  if(!document.hidden)R.render(scene,cam)}
 // إذا المضيف صغّر اللعبة، العالم يبقى يشتغل عند الباقين
 let bg=performance.now();setInterval(()=>{const now=performance.now();if(document.hidden&&started){let left=Math.min(1,(now-bg)/1000);while(left>.01){tick(Math.min(.05,left));left-=.05}last=now}bg=now},200);

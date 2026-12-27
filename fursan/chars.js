@@ -4,6 +4,8 @@ const tex=(k,n,ext)=>{const t=texL.load('../models/'+k+'_'+n+'.'+ext);t.flipY=fa
 function model(k){return mcache[k]||(mcache[k]=new Promise((ok,no)=>loader.load('../models/'+k+'.glb',g=>{const mats={};g.scene.traverse(m=>{if(!m.isMesh)return;const part=m.material.name.split('_').pop();
    if(!mats[part]){const a=part==='opacity';mats[part]=new THREE.MeshStandardMaterial({skinning:true,map:tex(k,part+'_color',a?'png':'jpg'),roughness:part==='head'?.62:.9,alphaTest:a?.45:0,side:a||part==='keffiyeh'?THREE.DoubleSide:THREE.FrontSide})}
    m.material=mats[part];m.userData.part=part;m.castShadow=true;m.frustumCulled=false});ok(g.scene)},undefined,e=>{delete mcache[k];no(e)})))}
+const outfitTex={};const outfitMap=n=>outfitTex[n]||(outfitTex[n]=(()=>{const t=texL.load('tex/o_'+n+'.jpg');t.flipY=false;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t})());
+const outfitCache=new Map();function dressed(m,n){const k=m.uuid+n;let t=outfitCache.get(k);if(!t){t=m.clone();t.map=outfitMap(n);const metal=n==='mail'||n==='lamellar';t.metalness=metal?.45:0;t.roughness=metal?.48:.92;outfitCache.set(k,t)}return t}
 const tintCache=new Map();
 function tinted(m,c){const k=m.uuid+c;let t=tintCache.get(k);if(!t){t=m.clone();t.color=new THREE.Color(c);tintCache.set(k,t)}return t}
 
@@ -42,7 +44,7 @@ function drive(c){for(const r of c.rig.list){tmp.set(0,0,0,1);for(const j of r.j
 function makeChar(look){const g=G3(),body=G3();g.add(body);const o=()=>new THREE.Object3D();
  const c={g,body,look,j:{spine:o(),arms:[o(),o()],elbows:[o(),o()],legs:[o(),o()],knees:[o(),o()]},rig:null,gear:{},want:{},items:[],ph:Math.random()*7,walkA:0};
  scene.add(g);
- model(look.m).then(src=>{const root=THREE.SkeletonUtils.clone(src);if(look.tint!=null)root.traverse(m=>{if(m.isMesh&&(m.userData.part==='body'||m.userData.part==='keffiyeh'))m.material=tinted(m.material,look.tint)});
+ model(look.m).then(src=>{const root=THREE.SkeletonUtils.clone(src);root.traverse(m=>{if(m.isMesh&&m.userData.part==='body')m.material=look.outfit?dressed(m.material,look.outfit):m.material;if(m.isMesh&&m.userData.part==='body'&&look.tint!=null)m.material=tinted(m.material,look.tint)});
   const bb=new THREE.Box3();root.updateMatrixWorld(true);root.traverse(b=>{if(b.isBone)bb.expandByPoint(b.getWorldPosition(V()))});
   const H=look.female?1.7:1.8,s=H*.93/(bb.max.y-bb.min.y),holder=G3();holder.scale.setScalar(s);holder.position.y=-bb.min.y*s;holder.add(root);c.rig=rig(root);body.add(holder);c.holder=holder;equip(c,c.want)}).catch(()=>{});
  return c}
@@ -59,16 +61,24 @@ function equip(c,gear){c.want=gear;if(!c.rig)return;const k=JSON.stringify(gear)
  if(bow){const s=bowMesh();put('L Hand',s,P('L Hand')?.add(V().set(0,-.08,.02)))}
  const chest=P('Spine2'),hip=P('Pelvis'),head=P('Head'),neck=P('Neck');
  const tube=(rt,rb,h,m,zs=.74,open=true)=>{const x=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,18,1,open),m);x.scale.z=zs;x.castShadow=true;return x};
- const fem=c.look.female;
- if(armor&&armor!=='rags'&&chest&&hip){const m=armor==='mail'?mat(0xdde2ea,'mail',{metalness:.65,roughness:.42,side:THREE.DoubleSide}):armor==='lamellar'?mat(0xffffff,'lamellar',{metalness:.55,roughness:.4,side:THREE.DoubleSide}):mat(team,'cloth',{side:THREE.DoubleSide});
-  const top=neck.y-.09,low=hip.y+.02,h=top-low,t=G3();const a=tube(.19,.172,h*.6,m,.72);a.position.y=h*.2;t.add(a);const sh=tube(.11,.19,.13,m,.72);sh.position.y=h*.5+.06;t.add(sh);put('Spine1',t,V().set(0,(top+low)/2,chest.z+.005));
-  const sk=G3(),s1=tube(.178,.235,.36,m,.76);s1.position.y=-.14;sk.add(s1);const belt=tube(.184,.184,.07,mat(0x3a2414),.76);belt.position.y=.04;sk.add(belt);const bk=new THREE.Mesh(new THREE.BoxGeometry(.07,.06,.02),GOLD());bk.position.set(0,.04,.145);sk.add(bk);put('Pelvis',sk,V().set(0,hip.y,hip.z));
-  const sash=tube(.196,.178,.09,mat(team,'cloth',{side:THREE.DoubleSide}),.74);put('Spine',sash,V().set(0,low+.17,chest.z+.005));
-  if(armor==='lamellar')for(const[n,sx]of[['R UpperArm',-1],['L UpperArm',1]]){const s=new THREE.Mesh(new THREE.SphereGeometry(.11,12,8,0,6.3,0,1.7),mat(0xffffff,'lamellar',{metalness:.6,roughness:.4,side:THREE.DoubleSide}));s.scale.set(1,.85,1.05);put(n,s,P(n)?.add(V().set(sx*.02,-.02,0)))}}
- if((armor==='mail'||armor==='lamellar'||hat)&&head){const h=G3(),ir=armor==='lamellar'?GOLD():IRON();const dome=new THREE.Mesh(new THREE.SphereGeometry(.123,18,10,0,6.3,0,1.45),ir);dome.scale.set(1,1.05,1.12);h.add(dome);const tip=new THREE.Mesh(new THREE.ConeGeometry(.045,.13,10),ir);tip.position.y=.175;h.add(tip);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(.123,.013,6,24),GOLD());rim.rotation.x=Math.PI/2;rim.scale.y=1.12;rim.position.y=.02;h.add(rim);const av=new THREE.Mesh(new THREE.CylinderGeometry(.124,.15,.19,18,1,true,.85,4.6),mat(0xdde2ea,'mail',{metalness:.65,roughness:.42,side:THREE.DoubleSide}));av.position.y=-.08;h.add(av);
-  if(armor==='lamellar'){const pl=new THREE.Mesh(new THREE.ConeGeometry(.035,.22,8),mat(team));pl.position.set(0,.3,-.02);pl.rotation.x=-.35;h.add(pl)}
-  h.traverse(x=>x.castShadow=true);put('Head',h,V().set(0,head.y+(fem?.07:.085),head.z+.012))}
+ const fem=c.look.female,steel=mat(0xaab0b8,null,{metalness:.9,roughness:.38,envMapIntensity:1}),leather=mat(0x3a2414,'cloth');
+ if(!fem&&hip){const sk=G3();const belt=tube(.182,.184,.075,leather,.78);belt.position.y=.05;sk.add(belt);const bk=new THREE.Mesh(new THREE.BoxGeometry(.065,.06,.02),GOLD());bk.position.set(0,.05,.146);sk.add(bk);
+  if(armor&&armor!=='rags'){const sm=armor==='padded'?mat(team,'linen',{side:THREE.DoubleSide}):mat(0x9aa0a8,'mail',{metalness:.7,roughness:.45,side:THREE.DoubleSide});const s1=tube(.183,.245,.34,sm,.8);s1.position.y=-.13;sk.add(s1)}
+  const pouch=new THREE.Mesh(new THREE.BoxGeometry(.09,.11,.05),leather);pouch.position.set(.17,-.03,.05);pouch.rotation.y=1.2;sk.add(pouch);put('Pelvis',sk,V().set(0,hip.y,hip.z))}
+ if((armor==='mail'||armor==='lamellar')&&chest&&hip){const top=neck.y-.16,low=hip.y+.07,h=top-low,t=G3(),cm=mat(team,'linen',{side:THREE.DoubleSide});
+  for(const sd of[1,-1]){const g=new THREE.CylinderGeometry(.196,.19,h,12,1,true,sd>0?-.85:Math.PI-.85,1.7);const x=new THREE.Mesh(g,cm);x.scale.z=.76;x.castShadow=true;t.add(x)}
+  const cross=new THREE.Mesh(new THREE.CircleGeometry(.055,6),GOLD());cross.position.set(0,h*.18,.152);t.add(cross);put('Spine1',t,V().set(0,(top+low)/2,chest.z+.004))}
+ if(armor==='lamellar')for(const[n,sx]of[['R UpperArm',-1],['L UpperArm',1]]){const pa=G3();for(let k=0;k<3;k++){const q=new THREE.Mesh(new THREE.SphereGeometry(.105-k*.008,14,8,0,6.3,0,1.35),steel);q.position.y=-k*.045;q.scale.set(1,.7,1.08);q.castShadow=true;pa.add(q)}put(n,pa,P(n)?.add(V().set(sx*.025,-.01,0)))}
+ if((armor==='lamellar'||gear.cape)&&neck){const g=new THREE.PlaneGeometry(.52,1.12,6,10);const q=g.attributes.position;for(let i=0;i<q.count;i++){const x=q.getX(i),y=q.getY(i),d=(.56-y)/1.12;q.setXYZ(i,x*(.8+d*.55),y,-d*.17-Math.cos(x*5.5)*.03+x*x*.55*(1-d)+Math.sin(x*24)*.012*d)}g.computeVertexNormals();
+  const cp=new THREE.Mesh(g,mat(team,'linen',{side:THREE.DoubleSide,roughness:1,envMapIntensity:.15}));cp.castShadow=true;put('Spine2',cp,V().set(0,neck.y-.66,neck.z-.155))}
+ if(head&&(armor==='mail'||armor==='lamellar'||hat)){const h=G3(),ir=steel;
+  if(hat&&armor!=='lamellar'){const dome=new THREE.Mesh(new THREE.SphereGeometry(.125,18,10,0,6.3,0,1.5),ir);h.add(dome);const brim=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,.035,24,1,true),mat(0x8a9098,null,{metalness:.85,roughness:.45,side:THREE.DoubleSide}));brim.position.y=.015;h.add(brim)}
+  else{const dome=new THREE.Mesh(new THREE.SphereGeometry(.123,20,12,0,6.3,0,1.5),ir);dome.scale.set(1,1.18,1.12);h.add(dome);const rim=new THREE.Mesh(new THREE.TorusGeometry(.123,.012,6,28),armor==='lamellar'?GOLD():ir);rim.rotation.x=Math.PI/2;rim.scale.y=1.12;rim.position.y=.008;h.add(rim);
+   const nasal=new THREE.Mesh(new THREE.BoxGeometry(.026,.1,.012),ir);nasal.position.set(0,-.035,.14);h.add(nasal);const ridge=new THREE.Mesh(new THREE.TorusGeometry(.128,.008,6,24,Math.PI),armor==='lamellar'?GOLD():ir);ridge.rotation.y=Math.PI/2;ridge.scale.set(1.1,1.16,1);ridge.position.y=.008;h.add(ridge);
+   const av=new THREE.Mesh(new THREE.CylinderGeometry(.124,.16,.2,20,1,true,.9,4.5),mat(0x9aa0a8,'mail',{metalness:.7,roughness:.45,side:THREE.DoubleSide}));av.position.y=-.09;h.add(av)}
+  if(armor==='lamellar'){const pl=new THREE.Mesh(new THREE.ConeGeometry(.035,.26,8),mat(team,'cloth'));pl.position.set(0,.24,-.07);pl.rotation.x=-.75;h.add(pl)}
+  h.traverse(x=>x.castShadow=true);put('Head',h,V().set(0,head.y+(fem?.07:.092),head.z+.012))}
+ else if(head&&gear.hood){const h=G3(),m=mat(0x33291e,'cloth',{side:THREE.DoubleSide});const d=new THREE.Mesh(new THREE.SphereGeometry(.14,18,12,2.25,4.9,0,2.2),m);d.scale.set(1,1.1,1.16);d.castShadow=true;h.add(d);const col=new THREE.Mesh(new THREE.CylinderGeometry(.11,.22,.16,16,1,true),m);col.position.y=-.16;col.scale.z=.8;h.add(col);put('Head',h,V().set(0,head.y+.055,head.z-.005))}
  saved.forEach(([x,q])=>x.quaternion.copy(q));c.g.position.copy(sp);c.g.rotation.copy(sr);c.body.rotation.x=br;c.body.position.y=by}
 
 const set=(o,x=0,y=0,z=0)=>{o.quaternion.setFromEuler(EU.set(x,y,z,'YXZ'))};
@@ -97,17 +107,38 @@ function animate(c,dt,st){const j=c.j,sp=st.speed||0,now=performance.now()/1000;
 function removeChar(c){scene.remove(c.g)}
 
 // ===== الخيل =====
-const ball=(rx,ry,rz,col,x,y,z,p)=>{const m=add(new THREE.SphereGeometry(1,16,12),mat(col,null,{roughness:.72}),x,y,z,p);m.scale.set(rx,ry,rz);return m};
-const limb=(r1,r2,h,col,p,y=0)=>add(new THREE.CylinderGeometry(r1,r2,h,10),mat(col,null,{roughness:.72}),0,y-h/2,0,p);
-const HORSES={kdish:{n:'كديش',price:400,sp:9.5,c:0x8a6a45,m:0x4a3520},kuhail:{n:'كحيلان عربي',price:1800,sp:12,c:0x6b2f14,m:0x1c0f08},ashhab:{n:'أشهب أصيل',price:5000,sp:14.5,c:0xe8e4da,m:0x8a847a}};
-function makeHorse(kind){const{c,m:mane}=HORSES[kind],g=G3(),legs=[],knees=[];g.rotation.order='YXZ';scene.add(g);ball(.34,.38,.74,c,0,1.12,0,g);ball(.31,.37,.3,c,0,1.14,.45,g);ball(.33,.37,.32,c,0,1.17,-.45,g);
- const N=G3();N.position.set(0,1.35,.6);g.add(N);const E=(rx,ry,rz,col,x,y,z)=>ball(rx,ry,rz,col,x,y-1.35,z-.6,N);
- add(new THREE.CylinderGeometry(.14,.24,.85,14),mat(c),0,.23,.16,N).rotation.x=.6;E(.14,.16,.22,c,0,1.96,1.04);E(.095,.11,.27,c,0,1.86,1.3).rotation.x=.45;E(.09,.08,.09,0x3a2a22,0,1.74,1.5);
- for(const x of[-.085,.085]){add(new THREE.ConeGeometry(.045,.19,8),mat(c),x,.82,.38,N);E(.028,.032,.03,0x0c0804,x*1.45,2,1.14)}
- for(let i=0;i<9;i++)E(.045,.15,.11,mane,0,2.06-i*.075,.86-i*.062).rotation.x=.6;
- const tail=G3();tail.position.set(0,1.32,-.74);tail.rotation.x=.42;g.add(tail);limb(.07,.13,.55,mane,tail);limb(.13,.03,.4,mane,tail,-.55);
- ball(.355,.09,.34,0x8f2430,0,1.44,-.02,g);ball(.2,.09,.28,0x3a2718,0,1.52,-.02,g);ball(.12,.11,.07,0x3a2718,0,1.57,.2,g);
- for(const x of[-.2,.2])for(const z of[-.5,.5]){const l=G3();l.position.set(x,.98,z);g.add(l);limb(.13,.075,.42,c,l);const n=G3();n.position.y=-.42;l.add(n);limb(.072,.052,.46,c,n);add(new THREE.CylinderGeometry(.07,.1,.12,12),mat(0x1a1009),0,-.5,.01,n);legs.push(l);knees.push(n)}
+const HORSES={kdish:{n:'كديش',price:400,sp:9.5,c:0x7a5a3a,m:0x2e1e12},kuhail:{n:'كحيلان عربي',price:1800,sp:12,c:0x5a2410,m:0x120804},ashhab:{n:'أشهب أصيل',price:5000,sp:14.5,c:0xd8d4cc,m:0x6a645c}};
+const coatTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#d8d8d8';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const l=150+Math.random()*105|0;g.strokeStyle=`rgba(${l},${l},${l},.5)`;g.lineWidth=1;const x=Math.random()*w,y=Math.random()*h;g.beginPath();g.moveTo(x,y);g.lineTo(x+1,y+3+Math.random()*4);g.stroke()}for(let i=0;i<40;i++){g.fillStyle=`rgba(0,0,0,${Math.random()*.07})`;g.beginPath();g.arc(Math.random()*w,Math.random()*h,8+Math.random()*24,0,7);g.fill()}});
+const hairTex=canvasTex(128,128,g=>{for(let i=0;i<300;i++){const x=Math.random()*128;g.strokeStyle=`rgba(${180+Math.random()*75|0},${180+Math.random()*75|0},${180+Math.random()*75|0},1)`;g.lineWidth=1.2;g.beginPath();g.moveTo(x,0);g.quadraticCurveTo(x+Math.random()*16-8,64,x+Math.random()*22-11,80+Math.random()*48);g.stroke()}});
+// سطح أملس يمر على مقاطع: [x,y,z,نصف عرض,نصف ارتفاع]
+function loft(R,seg=18){const N=(R.length-1)*5,pos=[],uv=[],idx=[],cur=new THREE.CatmullRomCurve3(R.map(r=>V().set(r[0],r[1],r[2]))),P=V(),T=V(),Xv=V(),Yv=V();
+ for(let i=0;i<=N;i++){const t=i/N,f=t*(R.length-1),a=Math.min(R.length-2,f|0),u=f-a,cr=k=>{const p0=R[Math.max(0,a-1)][k],p1=R[a][k],p2=R[a+1][k],p3=R[Math.min(R.length-1,a+2)][k];return .5*(2*p1+(p2-p0)*u+(2*p0-5*p1+4*p2-p3)*u*u+(3*p1-p0-3*p2+p3)*u*u*u)};
+  const rx=Math.max(.004,cr(3)),ry=Math.max(.004,cr(4));cur.getPoint(t,P);cur.getTangent(t,T);Xv.set(1,0,0).addScaledVector(T,-T.x).normalize();Yv.crossVectors(T,Xv).normalize();
+  for(let k=0;k<=seg;k++){const q=k/seg*Math.PI*2;pos.push(P.x+Xv.x*Math.cos(q)*rx+Yv.x*Math.sin(q)*ry,P.y+Xv.y*Math.cos(q)*rx+Yv.y*Math.sin(q)*ry,P.z+Xv.z*Math.cos(q)*rx+Yv.z*Math.sin(q)*ry);uv.push(k/seg*2,t*3)}}
+ for(let i=0;i<N;i++)for(let k=0;k<seg;k++){const a=i*(seg+1)+k,b=a+seg+1;idx.push(a,a+1,b,a+1,b+1,b)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
+function makeHorse(kind){const{c,m:mc}=HORSES[kind],g=G3(),legs=[],knees=[];g.rotation.order='YXZ';scene.add(g);
+ const coat=mat(c,null,{map:coatTex,roughness:.62,side:THREE.DoubleSide}),dark=mat(mc,null,{map:coatTex,roughness:.7,side:THREE.DoubleSide}),hair=mat(mc,null,{map:hairTex,alphaTest:.4,side:THREE.DoubleSide,roughness:.75}),hoof=mat(0x1c130c,null,{roughness:.4}),leather=mat(0x3a2414,'cloth');
+ const S_=(geo,m,p)=>add(geo,m,0,0,0,p);
+ S_(loft([[0,1.24,-.86,.03,.05],[0,1.22,-.76,.2,.25],[0,1.17,-.52,.31,.36],[0,1.1,-.18,.27,.32],[0,1.09,.14,.29,.34],[0,1.15,.42,.3,.38],[0,1.17,.62,.23,.31],[0,1.16,.76,.05,.08]]),coat,g);
+ const N=G3();N.position.set(0,1.36,.5);g.add(N);
+ S_(loft([[0,-.24,.0,.2,.26],[0,.02,.2,.15,.23],[0,.3,.33,.105,.17],[0,.52,.45,.085,.13],[0,.64,.55,.06,.09]]),coat,N);
+ S_(loft([[0,.7,.47,.04,.05],[0,.68,.56,.11,.13],[0,.57,.68,.095,.12],[0,.42,.79,.062,.082],[0,.3,.87,.062,.07],[0,.24,.9,.03,.03]]),coat,N);
+ for(const x of[-.068,.068]){const e=add(new THREE.ConeGeometry(.035,.16,8),coat,x,.82,.55,N);e.rotation.set(-.15,0,-x*2.4);add(new THREE.SphereGeometry(.021,8,6),mat(0x060403,null,{roughness:.1}),x*1.4,.62,.66,N);add(new THREE.SphereGeometry(.016,6,5),hoof,x*.55,.3,.905,N)}
+ {const m=new THREE.PlaneGeometry(.3,1.02,1,8);m.translate(0,0,0);const a=add(m,hair,.035,.34,.24,N,false);a.rotation.set(.72,Math.PI/2,0,'YXZ');a.rotation.set(0,Math.PI/2,-.62);const b=add(new THREE.PlaneGeometry(.12,.2),hair,0,.7,.66,N,false);b.rotation.x=-.9}
+ // لجام
+ for(const[y,z,r]of[[.47,.75,.087],[.66,.58,.12]]){const t=add(new THREE.TorusGeometry(r,.01,6,20),leather,0,y,z,N);t.rotation.x=.85}
+ const tail=G3();tail.position.set(0,1.34,-.8);tail.rotation.x=.42;g.add(tail);S_(loft([[0,.02,0,.05,.05],[0,-.2,-.07,.08,.07],[0,-.5,-.1,.1,.08],[0,-.82,-.08,.015,.015]],10),dark,tail);
+ for(let k=0;k<4;k++){const t=add(new THREE.PlaneGeometry(.28,.95),hair,0,-.46,-.09,tail,false);t.rotation.y=k*.785}
+ // سرج ولبّادة
+ const pad=add(new THREE.CylinderGeometry(.335,.335,.66,24,1,true,-1.45,2.9),mat(0x6e1f24,'cloth',{side:THREE.DoubleSide}),0,1.12,-.02,g);pad.geometry.rotateX(Math.PI/2);pad.geometry.rotateZ(Math.PI);pad.scale.y=1.03;
+ S_(loft([[0,1.52,-.3,.05,.03],[0,1.5,-.2,.17,.08],[0,1.45,.02,.19,.05],[0,1.5,.2,.11,.07],[0,1.56,.27,.04,.03]],12),leather,g);
+ add(new THREE.TorusGeometry(.325,.022,6,32),leather,0,1.11,.16,g).scale.y=1.08;
+ for(const x of[-.37,.37]){box(.018,.52,.04,0x3a2414,x,1.14,.08,g);add(new THREE.TorusGeometry(.065,.014,6,14),mat(0x9aa0a8,null,{metalness:.9,roughness:.35}),x,.85,.08,g).rotation.y=Math.PI/2}
+ for(const x of[-.18,.18])for(const z of[-.56,.46]){const front=z>0,l=G3();l.position.set(x,1.04,z);g.add(l);
+  S_(loft(front?[[0,.12,0,.08,.11],[0,-.14,.01,.085,.1],[0,-.34,0,.052,.062],[0,-.49,0,.052,.056]]:[[0,.14,.04,.1,.17],[0,-.12,.02,.11,.15],[0,-.32,-.08,.06,.085],[0,-.49,-.05,.048,.058]],12),coat,l);
+  const n=G3();n.position.set(0,-.48,front?0:-.05);l.add(n);S_(loft([[0,.03,0,.05,.055],[0,-.18,front?0:.015,.033,.038],[0,-.38,front?0:.03,.043,.047],[0,-.47,front?.035:.06,.042,.045]],10),dark,n);
+  add(new THREE.CylinderGeometry(.052,.075,.1,12),hoof,0,-.505,front?.05:.075,n);legs.push(l);knees.push(n)}
  return{g,legs,knees,neck:N,tail,phase:0,bob:0}}
 function gait(h,dt,speed){const run=speed>8,trot=!run&&speed>3.5;
  if(speed>.4){h.phase+=dt*(run?speed*.95:trot?speed*1.45:speed*2.2+2);const off=run?[0,3.5,.55,4.1]:trot?[0,Math.PI,Math.PI,0]:[0,Math.PI/2,Math.PI,Math.PI*1.5],amp=run?.72:trot?.5:.34;

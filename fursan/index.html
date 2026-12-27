@@ -2,52 +2,58 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>فرسان الرافدين</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="../icon-192.png"><meta name="theme-color" content="#14121a">
 <style>
-*{box-sizing:border-box;font-family:"Segoe UI",Tahoma,sans-serif;user-select:none;-webkit-user-select:none}
-html,body{margin:0;height:100%;overflow:hidden;background:#0d0c12;color:#f3ead8;touch-action:none}
+*{box-sizing:border-box;font-family:"Noto Naskh Arabic","Traditional Arabic","Segoe UI",Tahoma,serif;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0a08;color:#efe6d2;touch-action:none;text-shadow:0 1px 3px #000c}
 canvas{display:block}
-.box{background:rgba(18,16,26,.82);border:1px solid #c9a45c66;border-radius:12px;box-shadow:0 6px 24px #0008}
-button{background:linear-gradient(#3a3350,#241f33);color:#f6e7c1;border:1px solid #c9a45c88;border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer}
-button:hover{border-color:#ffd97a}button:disabled{opacity:.4;cursor:default}
-#hud{position:fixed;top:8px;right:8px;padding:8px 12px;min-width:190px;font-size:14px;line-height:1.7}
-#hud b{color:#ffd97a}
-.bar{height:9px;background:#0007;border-radius:5px;overflow:hidden;margin:3px 0}.bar i{display:block;height:100%}
-#place{position:fixed;top:8px;left:50%;transform:translateX(-50%);padding:5px 18px;font-size:16px;white-space:nowrap}
-#task{position:fixed;top:8px;left:8px;padding:7px 12px;font-size:13px;max-width:270px}
-#msg{position:fixed;top:58px;left:50%;transform:translateX(-50%);width:min(520px,92vw);text-align:center;pointer-events:none;font-size:15px}
-#msg div{background:#000a;border-radius:8px;padding:5px 12px;margin:4px auto;display:table}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 180px 30px #000a}
+.box{background:linear-gradient(#211a12e6,#14100be6);border:1px solid #8c7448;box-shadow:inset 0 0 0 3px #00000066,inset 0 0 0 4px #8c744855,0 8px 30px #000a;border-radius:3px}
+button{background:linear-gradient(#4a3a24,#2a2014);color:#f3e3bb;border:1px solid #a98c52;border-radius:2px;padding:7px 14px;font-size:14px;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff1c}
+button:hover{background:linear-gradient(#6a5230,#3a2c1a)}button:disabled{opacity:.4;cursor:default}
+#hud{position:fixed;bottom:16px;left:16px;width:250px;padding:8px 12px;background:#0f0c09b8;border:1px solid #8c744877;border-radius:3px;font-size:14px;line-height:1.5;direction:rtl}
+#hud b{color:#f2cd72;font-size:17px}
+.bar{height:7px;background:#000a;border:1px solid #0008;overflow:hidden;margin:4px 0;box-shadow:0 0 0 1px #c9a45c55}.bar i{display:block;height:100%}
+#compass{position:fixed;top:6px;left:50%;transform:translateX(-50%);width:min(460px,50vw);height:30px;direction:ltr;border-bottom:1px solid #c9a45c99;background:linear-gradient(90deg,transparent,#0007 25%,#0007 75%,transparent)}
+#compass::after{content:'▼';position:absolute;left:50%;top:22px;transform:translateX(-50%);color:#f2cd72;font-size:9px}
+#compass span{position:absolute;top:5px;transform:translateX(-50%);font-size:12px;white-space:nowrap;direction:rtl}
+#place{position:fixed;top:40px;left:50%;transform:translateX(-50%);font-size:22px;color:#f6ead0;white-space:nowrap;letter-spacing:1px}
+#task{position:fixed;top:12px;right:14px;background:#0f0c09a8;font-size:14px;max-width:250px;border-right:3px solid #c9a45c;padding:2px 10px}
+#msg{position:fixed;top:78px;left:50%;transform:translateX(-50%);width:min(520px,92vw);text-align:center;pointer-events:none;font-size:16px}
+#msg div{background:linear-gradient(90deg,transparent,#000b 15%,#000b 85%,transparent);padding:4px 40px;margin:3px auto;display:table}
 #prompt{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);padding:8px 16px;display:none;white-space:nowrap}
-#prompt b{background:#ffd97a;color:#221a08;border-radius:5px;padding:0 8px;margin-left:8px}
+#prompt b{background:#d9b96e;color:#221a08;border-radius:2px;padding:0 8px;margin-left:8px;text-shadow:none}
 #prog{position:fixed;bottom:160px;left:50%;transform:translateX(-50%);width:220px;display:none}
-#dir{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;font-size:30px;text-shadow:0 0 4px #000}
-#dir span{position:absolute;transform:translate(-50%,-50%);opacity:0}
+#dir{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;font-size:26px}
+#dir span{position:absolute;transform:translate(-50%,-50%);opacity:0;color:#fff;font-weight:bold;text-shadow:0 0 6px #000}
 #cross{position:fixed;left:50%;top:44%;width:5px;height:5px;margin:-2px;border-radius:3px;background:#fffb;display:none}
-#hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 40px #a00;opacity:0;transition:opacity .3s}
-#panel{position:fixed;inset:5% max(3%,calc(50% - 380px));padding:14px;display:none;overflow:auto;z-index:5;touch-action:pan-y}
-#panel h2{margin:2px 0 10px;color:#ffd97a;text-align:center;font-size:20px}
-.row{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#ffffff0d;border-radius:8px;padding:7px 10px;margin:5px 0;flex-wrap:wrap}
-.row small{color:#bdb3c9;display:block}
+#hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 130px 50px #7a0000;opacity:0;transition:opacity .3s}
+#panel{position:fixed;inset:6% max(3%,calc(50% - 370px));padding:16px;display:none;overflow:auto;z-index:5;touch-action:pan-y}
+#panel h2{margin:0 0 12px;color:#f2cd72;text-align:center;font-size:23px;border-bottom:1px solid #8c7448;padding-bottom:8px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #8c744833;padding:8px 6px;flex-wrap:wrap}
+.row:hover{background:#c9a45c14}.row small{color:#b9ab8c;display:block}
 #map{position:fixed;inset:0;margin:auto;display:none;z-index:4;border:3px solid #c9a45c;border-radius:12px;max-width:94vw;max-height:88vh;aspect-ratio:1}
-#chat{position:fixed;bottom:8px;left:8px;width:min(300px,45vw);font-size:13px;pointer-events:none}
+#chat{position:fixed;bottom:150px;left:16px;width:min(300px,45vw);font-size:13px;pointer-events:none}
 #chat div{background:#0009;border-radius:6px;padding:2px 8px;margin:2px 0}
 #chat input{width:100%;pointer-events:auto;display:none;background:#14121aee;color:#fff;border:1px solid #c9a45c;border-radius:6px;padding:6px;user-select:text;-webkit-user-select:text}
-#tools{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
-#net{position:fixed;bottom:8px;right:8px;font-size:12px;padding:4px 10px}
+#tools{display:none!important;position:fixed;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
+#net{position:fixed;bottom:8px;right:12px;font-size:12px;opacity:.75}#keys{position:fixed;bottom:28px;right:12px;font-size:12px;opacity:.6}.touch #keys{display:none}
 #start{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:radial-gradient(#3b2c22,#0d0b12 75%)}
 #start .box{padding:22px;width:min(440px,94vw);text-align:center;max-height:96vh;overflow:auto}
 #start h1{margin:0;color:#ffd97a;font-size:34px}
 #start input{width:100%;padding:10px;margin:12px 0;border-radius:8px;border:1px solid #c9a45c;background:#0006;color:#fff;font-size:16px;text-align:center;user-select:text;-webkit-user-select:text}
 #start ul{text-align:right;font-size:13px;line-height:1.8;color:#cfc6da;padding-right:18px}
-#touch{display:none}.touch #touch{display:block}.touch #tools{bottom:6px;gap:3px}.touch #tools button{padding:4px 6px;font-size:12px}.touch #net{bottom:auto;top:auto;bottom:2px;font-size:10px}.touch #chat{bottom:200px}
+#touch{display:none}.touch #touch{display:block}.touch #tools{display:flex!important;bottom:6px;gap:3px}.touch #tools button{padding:4px 6px;font-size:12px}.touch #net{bottom:auto;top:auto;bottom:2px;font-size:10px}.touch #chat{bottom:200px}
 #stick{position:fixed;left:18px;bottom:40px;width:130px;height:130px;border-radius:50%;background:#ffffff18;border:2px solid #ffffff55}
 #knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#ffffff66}
 #tbtn{position:fixed;right:14px;bottom:40px;display:grid;grid-template-columns:repeat(2,68px);gap:8px}
 #tbtn button{height:58px;font-size:22px;border-radius:50%}
+.touch #hud{bottom:auto;top:6px;left:6px;width:160px;font-size:11px}.touch #task{font-size:11px;max-width:180px}.touch #compass{width:40vw}.touch #chat{bottom:190px}
+#start{background:linear-gradient(#0000,#000a)!important;justify-content:flex-start!important;padding:0 6vw}
 </style></head><body>
 <div id="hurt"></div><div id="cross"></div>
-<div id="hud" class="box"></div><div id="place" class="box"></div><div id="task" class="box"></div>
+<div id="compass"></div><div id="hud"></div><div id="place"></div><div id="task"></div><div id="keys">E تفاعل · H حصان · I أغراض · M خريطة · Q قوس · Z/X/C الجنود · T شات</div>
 <div id="msg"></div><div id="prompt" class="box"></div><div id="prog" class="bar"><i style="background:#ffd97a;width:0"></i></div>
 <div id="dir"><span data-d="U">⬆️</span><span data-d="D">⬇️</span><span data-d="L">⬅️</span><span data-d="R">➡️</span></div>
-<div id="tools"></div><div id="net" class="box">...</div>
+<div id="tools"></div><div id="net">...</div>
 <div id="chat"><div id="chatlog" style="background:none;padding:0"></div><input id="chatin" maxlength="80" placeholder="اكتب واضغط Enter"></div>
 <canvas id="map" width="700" height="700"></canvas>
 <div id="panel" class="box"></div>
@@ -56,7 +62,7 @@ button:hover{border-color:#ffd97a}button:disabled{opacity:.4;cursor:default}
 <h1>⚔️ فرسان الرافدين</h1><p>تبدي مفلس.. اشتغل، تسلّح، اجمع جيشك، وخذ القلاع.</p>
 <input id="name" maxlength="14" placeholder="اسم فارسك">
 <button id="go" style="width:100%;font-size:18px">ادخل اللعبة</button>
-<ul><li>WASD المشي، Shift ركض، الماوس تدوّر</li><li>كليك يسار: اسحب الماوس باتجاه الضربة وفك</li><li>كليك يمين: صد بنفس اتجاه السهم</li><li>E تفاعل، H الحصان، M الخريطة، I أغراضك</li><li>Z الجنود وراك، X يثبتون، C يهجمون</li><li>T شات، P وضع المبارزة بين اللاعبين</li></ul>
+<ul><li>WASD المشي، Shift ركض، الماوس تدوّر</li><li>كليك يسار: اسحب الماوس باتجاه الضربة وفك</li><li>كليك يمين: صد بنفس اتجاه السهم</li><li>E تفاعل، H الحصان، M الخريطة، I أغراضك</li><li>Z الجنود وراك، X يثبتون، C يهجمون</li><li>T شات، P وضع المبارزة بين اللاعبين</li></ul><small style="opacity:.55">خامات: Babylon.js Assets (CC BY 4.0) و three.js · شخصيات: Microsoft Rocketbox (MIT)</small>
 </div></div>
 <script src="../three.min.js"></script><script src="../peerjs.min.js"></script><script src="../GLTFLoader.js"></script><script src="../SkeletonUtils.js"></script>
 <script src="core.js"></script><script src="world.js"></script><script src="chars.js"></script><script src="combat.js"></script><script src="rp.js"></script><script src="net.js"></script>

@@ -1,0 +1,103 @@
+// اللاعب، الجنود، الأعداء، الضرب والصد والقوس
+const TROOPS={peasant:{n:'فلاح مسلّح',cost:40,wage:4,hp:65,weapon:'club',armor:'rags',skill:.2},
+ spear:{n:'رمّاح',cost:150,wage:10,hp:90,weapon:'spear',armor:'padded',shield:true,skill:.4},
+ archer:{n:'رامي سهام',cost:200,wage:12,hp:70,weapon:'dagger',armor:'padded',bow:true,skill:.3},
+ sword:{n:'سيّاف',cost:400,wage:22,hp:120,weapon:'sword',armor:'mail',shield:true,skill:.6},
+ knight:{n:'فارس',cost:1100,wage:45,hp:170,weapon:'scimitar',armor:'lamellar',shield:true,skill:.75,horse:'kuhail'}};
+const need=d=>d==='L'?'R':d==='R'?'L':d;
+const local=new Map(),remote=new Map(),others=new Map(); // وحداتي، وحدات الباقين، اللاعبين
+let uidN=0,isAuthority=true,netSend=()=>{};
+const newAtk=()=>null;
+function lookFor(u){const armored=u.armor&&u.armor!=='rags';
+ if(u.side==='bandit')return{m:u.seed%2?'m15':'m21',tint:[0x4a4540,0x5a4030,0x3d3d33][u.seed%3]};
+ if(u.side==='guard')return{m:'m15',tint:0x5b2742};
+ if(u.kind==='peasant')return{m:u.seed%2?'m19':'m21',tint:0xb8996a};
+ if(u.kind==='player')return{m:'m15',tint:armored?(FACTIONS[u.faction]?.c??0x8a2a22):0x9a7e5c};
+ return{m:'m15',tint:FACTIONS[u.faction]?.c??0x8a2a22}}
+const teamColor=u=>u.side==='bandit'?0x2a2420:u.side==='guard'?0x6b1f4a:FACTIONS[u.faction]?.c??0x8a2a22;
+function gearOf(u){return{weapon:u.useBow?'fist':u.weapon,armor:u.armor,shield:!!u.shield&&!u.useBow,bow:!!u.useBow,team:teamColor(u),hat:u.side==='guard'}}
+function view_(u){if(!u.c){u.c=makeChar(lookFor(u));u.c.g.position.set(u.x,0,u.z)}equip(u.c,gearOf(u));
+ if(u.horse&&!u.mount)u.mount=makeHorse(u.horse);if(!u.horse&&u.mount){scene.remove(u.mount.g);u.mount=null}
+ if(u.name&&!u.tag){u.tag=sign(u.name,0,2.5,0,.55,u.side===pid?'#9fffb0':'#ffe9b0');scene.remove(u.tag);u.c.g.add(u.tag)}}
+function dropView(u){if(u.c)removeChar(u.c);if(u.mount)scene.remove(u.mount.g);u.c=u.mount=u.tag=null}
+function newUnit(o){const u={id:o.id||pid+'-'+(++uidN),x:0,z:0,h:0,hp:80,max:80,weapon:'club',armor:'rags',cd:1,atk:null,block:null,speed:0,dead:0,seed:Math.random()*1000|0,skill:.3,...o};u.max=o.max||o.hp||80;return u}
+
+// ===== اللاعب =====
+const me=newUnit({id:pid,side:pid,kind:'player'});
+function syncMe(){me.name_=S.name;me.weapon=S.weapon;me.armor=S.armor;me.shield=S.shield&&!['spear','fist'].includes(S.weapon)||S.shield&&S.weapon==='spear';me.faction=S.faction;me.max=100+Math.min(100,Math.floor(S.renown/10));me.war=S.war;
+ const look=JSON.stringify(lookFor(me));if(me.lookKey!==look){dropView(me);me.lookKey=look}view_(me)}
+const hostile=(a,b)=>a.side===b.side?false:a.side==='bandit'||b.side==='bandit'||a.side==='guard'||b.side==='guard'?true:!!(S.war&&warOf(a)&&warOf(b));
+const warOf=u=>u.side===pid?S.war:!!others.get(u.side)?.war;
+const everyone=()=>[me,...local.values(),...remote.values()];
+const alive=u=>u&&!u.dead&&u.hp>0;
+
+// ===== الضرر =====
+function damage(t,dmg,dir,from){if(t.owner){netSend({k:'hit',to:t.owner,uid:t.id,dmg,dir,from:{x:from.x,z:from.z,side:from.side}});return}receive(t,dmg,dir,from)}
+const near01=u=>Math.max(0,1-dist(u,me)/45);
+function receive(t,dmg,dir,from){if(!alive(t))return;const ang=Math.abs(angle(Math.atan2(from.x-t.x,from.z-t.z)-t.h));
+ if(t.block&&ang<1.5&&(dir==='A'?t.shield:t.shield||t.block===need(dir))){SFX.clang(near01(t));if(t===me)say('🛡️ صدّيتها');return}
+ dmg*=1-(ARMORS[t.armor]?.red||0);t.hp-=dmg;t.hurtBy=from.side;SFX.hit(near01(t));
+ if(t===me){$('hurt').style.opacity=1;setTimeout(()=>$('hurt').style.opacity=0,220)}
+ if(t.atk&&t.atk.p==='w'&&dmg>12)t.atk=null;
+ if(t.hp<=0){t.hp=0;t.dead=performance.now();t.atk=t.block=null;if(from.side===pid)reward(t);else if(from.side!=='bandit'&&from.side!=='guard')netSend({k:'kill',to:from.side,side:t.side,kind:t.kind});
+  if(t===me)onMyDeath();else if(t.side===pid){const i=S.troops.indexOf(t.rec);if(i>=0)S.troops.splice(i,1);say('☠️ مات من جنودك '+TROOPS[t.kind].n);save()}}}
+const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
+
+// ===== السهام =====
+const arrows=[],arrowGeo=new THREE.CylinderGeometry(.012,.012,.85,5);arrowGeo.rotateX(Math.PI/2);
+function shoot(x,y,z,vx,vy,vz,side,dmg,visual){const m=add(arrowGeo,mat(0x5a3a20),x,y,z);arrows.push({m,vx,vy,vz,side,dmg,visual,life:4});SFX.bow(Math.max(0,1-Math.hypot(x-me.x,z-me.z)/40));
+ if(!visual)netSend({k:'arrow',a:[x,y,z,vx,vy,vz].map(v=>+v.toFixed(2))})}
+function stepArrows(dt){for(let i=arrows.length-1;i>=0;i--){const a=arrows[i],p=a.m.position;a.life-=dt;if(!a.stuck){a.vy-=9*dt;for(let s=0;s<3&&!a.stuck;s++){p.x+=a.vx*dt/3;p.y+=a.vy*dt/3;p.z+=a.vz*dt/3;
+    if(p.y<0||walls.some(w=>p.y<3&&p.x>w.x0&&p.x<w.x1&&p.z>w.z0&&p.z<w.z1&&Math.abs(p.z-RIVER.z)>7)){a.stuck=1;a.life=Math.min(a.life,2)}
+    else if(!a.visual){const t=everyone().find(u=>u.side!==a.side&&alive(u)&&hostile(u,{side:a.side})&&Math.hypot(u.x-p.x,u.z-p.z)<.5&&p.y<(u.horse?2.9:1.95));if(t){damage(t,a.dmg,'A',{x:p.x-a.vx,z:p.z-a.vz,side:a.side});a.life=0;break}}}
+   a.m.lookAt(p.x+a.vx,p.y+a.vy,p.z+a.vz)}if(a.life<=0){scene.remove(a.m);arrows.splice(i,1)}}}
+
+// ===== حركة الضربة =====
+function stepAtk(u,dt){const a=u.atk;if(!a)return;const spd=WEAPONS[u.weapon]?.spd||1;
+ if(a.p==='w'){a.t=Math.min(1,a.t+dt*spd/(u===me?.3:.55));if(a.t>=1&&a.release){a.p='s';a.t=0;SFX.swing(near01(u))}}
+ else{a.t+=dt*spd/.3;if(!a.hit&&a.t>=.55){a.hit=1;strike(u,a.dir)}if(a.t>=1.8)u.atk=null}}
+function strike(u,dir){const w=WEAPONS[u.weapon]||WEAPONS.fist,reach=w.reach+(u.horse?.8:0);let best=null,bd=1e9;
+ for(const t of everyone()){if(t===u||!alive(t)||!hostile(u,t))continue;const d=dist(u,t);if(d>reach+.35||d>=bd)continue;if(Math.abs(angle(Math.atan2(t.x-u.x,t.z-u.z)-u.h))>(dir==='D'?.6:1.35))continue;best=t;bd=d}
+ if(best){let dmg=w.dmg*rand(.85,1.15);if(u.horse&&u.speed>6)dmg*=1+u.speed/18;if(u!==me)dmg*=.75;damage(best,dmg,dir,u)}}
+
+// ===== عقل الجنود والأعداء =====
+let order='follow';
+function think(u,dt){if(!alive(u))return;u.cd-=dt;u.scan=(u.scan||0)-dt;
+ if(u.scan<=0){u.scan=.4+Math.random()*.3;let best=null,bd=u.side===pid?(order==='charge'?55:u.bow?30:14):u.bow?32:26;
+  for(const t of everyone()){if(!alive(t)||!hostile(u,t))continue;const d=dist(u,t);if(d>=bd&&!(u.hurtBy===t.side&&d<45&&!best))continue;
+   if(u.side==='guard'){const c=u.castle;if(Math.abs(t.x-c.x)>23||Math.abs(t.z-c.z)>23)continue}best=t;bd=Math.min(bd,d)}u.target=best}
+ const t=alive(u.target)?u.target:null;let tx=null,tz=null,stop=.3,sp=u.horse?8:3.6;
+ if(t){const d=dist(u,t);u.h=Math.atan2(t.x-u.x,t.z-u.z);const reach=(WEAPONS[u.weapon]?.reach||1.5)+(u.horse?.8:0);
+  const ranged=u.bow&&d>6;if(u.useBow!==ranged){u.useBow=ranged}
+  if(ranged){if(d>26){tx=t.x;tz=t.z}else if(u.cd<=0){u.aim=(u.aim||0)+dt;if(u.aim>1.1){const v=30,dy=1.1-1.45,tt=d/v,err=(1-u.skill)*.09;const h=u.h+rand(-err,err);shoot(u.x,1.45,u.z,Math.sin(h)*v,(dy+4.5*tt*tt)/tt+rand(-err,err)*v*.4,Math.cos(h)*v,u.side,u.side===pid?16:11);u.aim=0;u.cd=rand(1.6,2.8)}}}
+  else{if(d>reach*.85){tx=t.x;tz=t.z;stop=reach*.8}
+   if(!u.atk&&u.cd<=0&&d<reach+.3){u.atk={dir:'UDLR'[Math.random()*4|0],p:'w',t:0,release:1};u.cd=rand(1.4,2.8)-u.skill*.8;u.block=null}
+   else if(!u.atk){const a=t.atk;if(a&&d<4){if(u.seen!==a){u.seen=a;u.blockOk=Math.random()<u.skill*.85;u.react=rand(.1,.3)}u.react-=dt;if(u.react<=0)u.block=u.blockOk?need(a.dir):u.shield&&Math.random()<.02?'D':u.block}else u.block=null}}}
+ else{u.useBow=false;u.block=null;u.aim=0;
+  if(u.side===pid){if(order==='follow'){const i=u.slot||0,row=Math.floor(i/4),col=(i%4)-1.5,f=me.h;tx=me.x-Math.sin(f)*(2.6+row*1.7)+Math.cos(f)*col*1.4;tz=me.z-Math.cos(f)*(2.6+row*1.7)-Math.sin(f)*col*1.4;stop=.6;sp=u.horse?10:6.4;
+     if(dist(u,me)>38){u.x=me.x-Math.sin(f)*4;u.z=me.z-Math.cos(f)*4}}else if(order==='hold'){tx=u.hx;tz=u.hz}}
+  else{u.wait=(u.wait||0)-dt;if(u.wait<=0){u.wait=rand(4,10);const home=u.home;u.wx=home.x+rand(-7,7);u.wz=home.z+rand(-7,7)}tx=u.wx;tz=u.wz;sp=1.4;stop=.8}}
+ if(u.atk)sp*=.35;u.speed=0;
+ if(tx!=null&&!u.aim){const d=Math.hypot(tx-u.x,tz-u.z);if(d>stop){const k=Math.min(d,sp*dt),dx=(tx-u.x)/d,dz=(tz-u.z)/d,ox=u.x,oz=u.z;u.x+=dx*k;u.z+=dz*k;collide(u,u.horse?.7:.38);
+    // إذا علگ بحايط يلف حواليه
+    if(Math.hypot(u.x-ox,u.z-oz)<k*.35){u.side_=u.side_||(Math.random()<.5?1:-1);u.x+=-dz*k*u.side_;u.z+=dx*k*u.side_;collide(u,.38)}
+    u.speed=sp;if(!t)u.h=Math.atan2(dx,dz)}else if(!t&&u.side===pid)u.h=me.h}
+ for(const o of local.values()){if(o===u||!alive(o))continue;const dx=u.x-o.x,dz=u.z-o.z,d=Math.hypot(dx,dz);if(d<.7&&d>.01){u.x+=dx/d*(.7-d)*.5;u.z+=dz/d*(.7-d)*.5}}
+ stepAtk(u,dt)}
+
+// ===== جنودي =====
+function syncTroops(){const have=new Set([...local.values()].filter(u=>u.side===pid).map(u=>u.rec));let i=0;
+ for(const rec of S.troops){if(!have.has(rec)){const T=TROOPS[rec.t],u=newUnit({side:pid,kind:rec.t,weapon:T.weapon,armor:T.armor,shield:T.shield,bow:T.bow,skill:T.skill,hp:T.hp,horse:T.horse,rec,faction:S.faction,x:me.x-2+i%4,z:me.z+2+(i/4|0)});u.hx=u.x;u.hz=u.z;local.set(u.id,u)}i++}
+ let k=0;for(const u of local.values())if(u.side===pid){if(!S.troops.includes(u.rec)){dropView(u);local.delete(u.id)}else{u.slot=k++;u.faction=S.faction}}}
+// ===== العالم (قطاع الطرق وحراس القلاع) يديره المضيف =====
+const campT=CAMPS.map(()=>0),castleT={};
+const playersPos=()=>[me,...[...remote.values()].filter(u=>u.kind==='player')];
+const ownerOfCastle=id=>S.castles[id]?{side:pid,at:S.castles[id]}:[...others].map(([k,o])=>o.own?.[id]?{side:k,at:o.own[id],name:o.name,faction:o.faction}:null).find(Boolean)||null;
+function world(dt){const P=playersPos(),close=(p,d)=>P.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<d);
+ CAMPS.forEach((c,i)=>{const mine=[...local.values()].filter(u=>u.camp===i);
+  if(!close(c,110)){mine.forEach(u=>{dropView(u);local.delete(u.id)});return}
+  campT[i]-=dt;if(campT[i]<=0&&mine.filter(alive).length<c.n&&(!mine.length||!close(c,30))){const first=!mine.length,count=first?c.n:1;for(let k=0;k<count;k++){const r=Math.random(),u=newUnit({side:'bandit',kind:r<.2?'archer':'bandit',camp:i,home:c,x:c.x+rand(-6,6),z:c.z+rand(-2,7),hp:r>.85?95:60,weapon:r>.85?'axe':r<.45?'dagger':'club',armor:r>.6?'padded':'rags',bow:r<.2,skill:r>.85?.5:.2});u.wx=u.x;u.wz=u.z;local.set(u.id,u)}campT[i]=30}});
+ for(const c of CASTLES){const mine=[...local.values()].filter(u=>u.castle===c);
+  if(ownerOfCastle(c.id)||!close(c,95)){if(mine.length||ownerOfCastle(c.id)){mine.forEach(u=>{dropView(u);local.delete(u.id)});castleT[c.id]=ownerOfCastle(c.id)?0:castleT[c.id]}continue}
+  if(!mine.length){for(let k=0;k<c.guards;k++){const boss=k===0,arch=k%4===3,x=c.x+rand(-15,15),z=c.z+rand(-6,16);const u=newUnit({side:'guard',kind:'guard',castle:c,home:{x,z},x,z,hp:boss?220:arch?80:110,weapon:boss?'scimitar':arch?'dagger':k%2?'spear':'sword',armor:boss?'lamellar':'mail',shield:!arch,bow:arch,skill:boss?.75:.45});u.wx=x;u.wz=z;local.set(u.id,u)}}}
+ for(const[id,u]of local)if(u.side!==pid&&u.dead&&performance.now()-u.dead>25000&&u.camp!=null){dropView(u);local.delete(id)}}

@@ -50,19 +50,19 @@ button:hover{background:linear-gradient(#6a5230,#3a2c1a)}button:disabled{opacity
 #start{background:linear-gradient(#0000,#000a)!important;justify-content:flex-start!important;padding:0 6vw}
 </style></head><body>
 <div id="hurt"></div><div id="cross"></div>
-<div id="compass"></div><div id="hud"></div><div id="place"></div><div id="task"></div><div id="keys">E تفاعل · H حصان · I أغراض · M خريطة · Q قوس · Z/X/C الجنود · T شات</div>
+<div id="compass"></div><div id="hud"></div><div id="place"></div><div id="task"></div><div id="keys">مسافة مراوغة · E تفاعل · H حصان · I أغراض · M خريطة · Q قوس · Z/X/C الجنود · T شات</div>
 <div id="msg"></div><div id="prompt" class="box"></div><div id="prog" class="bar"><i style="background:#ffd97a;width:0"></i></div>
 <div id="dir"><span data-d="U">⬆️</span><span data-d="D">⬇️</span><span data-d="L">⬅️</span><span data-d="R">➡️</span></div>
 <div id="tools"></div><div id="net">...</div>
 <div id="chat"><div id="chatlog" style="background:none;padding:0"></div><input id="chatin" maxlength="80" placeholder="اكتب واضغط Enter"></div>
 <canvas id="map" width="700" height="700"></canvas>
 <div id="panel" class="box"></div>
-<div id="touch"><div id="stick"><div id="knob"></div></div><div id="tbtn"><button id="tE">✋</button><button id="tH">🐎</button><button id="tB">🛡️</button><button id="tA">⚔️</button></div></div>
+<div id="touch"><div id="stick"><div id="knob"></div></div><div id="tbtn"><button id="tE">✋</button><button id="tH">🐎</button><button id="tB">🛡️</button><button id="tA">⚔️</button><button id="tD">💨</button></div></div>
 <div id="start"><div class="box">
 <h1>⚔️ فرسان الرافدين</h1><p>تبدي مفلس.. اشتغل، تسلّح، اجمع جيشك، وخذ القلاع.</p>
 <input id="name" maxlength="14" placeholder="اسم فارسك">
 <button id="go" style="width:100%;font-size:18px">ادخل اللعبة</button>
-<ul><li>WASD المشي، Shift ركض، الماوس تدوّر</li><li>كليك يسار: اسحب الماوس باتجاه الضربة وفك</li><li>كليك يمين: صد بنفس اتجاه السهم</li><li>E تفاعل، H الحصان، M الخريطة، I أغراضك</li><li>Z الجنود وراك، X يثبتون، C يهجمون</li><li>T شات، P وضع المبارزة بين اللاعبين</li></ul><small style="opacity:.55">خامات: Babylon.js Assets (CC BY 4.0) و three.js · شخصيات: Microsoft Rocketbox (MIT)</small>
+<ul><li>WASD المشي، Shift ركض، مسافة مراوغة</li><li>كليك يسار: ضربة، وكرر للتتابع. دوس مطوّل لضربة أقوى</li><li>كليك يمين: صد (يلگط اتجاه الضربة لوحده)</li><li>E تفاعل، H الحصان، M الخريطة، I أغراضك</li><li>Z الجنود وراك، X يثبتون، C يهجمون</li><li>T شات، P وضع المبارزة بين اللاعبين</li></ul><small style="opacity:.55">خامات: Babylon.js Assets (CC BY 4.0) و three.js · شخصيات: Microsoft Rocketbox (MIT)</small>
 </div></div>
 <script src="../three.min.js"></script><script src="../peerjs.min.js"></script><script src="../GLTFLoader.js"></script><script src="../SkeletonUtils.js"></script>
 <script src="core.js"></script><script src="world.js"></script><script src="chars.js"></script><script src="combat.js"></script><script src="rp.js"></script><script src="net.js"></script>

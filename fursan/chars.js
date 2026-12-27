@@ -50,13 +50,15 @@ function makeChar(look){const g=G3(),body=G3();g.add(body);const o=()=>new THREE
  return c}
 // يلبس السلاح والدرع: نوقف الجسم بوقفة محايدة ونثبت القطع على العظام
 function equip(c,gear){c.want=gear;if(!c.rig)return;const k=JSON.stringify(gear);if(k===c.gearKey)return;c.gearKey=k;
- for(const it of c.items)it.parent?.remove(it);c.items=[];
+ for(const it of c.items)it.parent?.remove(it);c.items=[];c.wpn=null;
  const sp=c.g.position.clone(),sr=c.g.rotation.clone(),br=c.body.rotation.x,by=c.body.position.y;c.g.position.set(0,0,0);c.g.rotation.set(0,0,0);c.body.rotation.x=0;c.body.position.y=0;
  const saved=[c.j.spine,...c.j.arms,...c.j.elbows,...c.j.legs,...c.j.knees].map(x=>[x,x.quaternion.clone()]);saved.forEach(([x])=>x.quaternion.set(0,0,0,1));drive(c);c.g.updateMatrixWorld(true);
  const B=c.rig.bones,P=n=>B['Bip01 '+n]?.getWorldPosition(V());
  const put=(bone,item,pos)=>{const b=B['Bip01 '+bone];if(!b||!pos)return;item.position.add(pos);c.g.add(item);item.updateMatrixWorld(true);b.attach(item);c.items.push(item)};
  const{weapon,armor,shield,bow,team=0x6b5a3a,hat}=gear;
- if(weapon&&weapon!=='fist'){const w=weaponMesh(weapon);w.rotation.x=weapon==='spear'?-.35:-.12;put('R Hand',w,P('R Hand')?.add(V().set(.02,-.07,.01)))}
+ if(weapon&&weapon!=='fist'){const w=weaponMesh(weapon);w.rotation.x=weapon==='spear'?-.35:-.12;put('R Hand',w,P('R Hand')?.add(V().set(.02,-.07,.01)));
+  // وضعية ثانية للسلاح: ممدود ويه الإيد وقت الضربة
+  if(w.parent){const q0=w.quaternion.clone(),ext=Q().setFromEuler(EU.set(1.35,0,0,'XYZ')),pw=w.parent.getWorldQuaternion(Q()).invert();c.wpn={o:w,q0,q1:pw.multiply(ext)}}}
  if(shield){const s=shieldMesh(team);s.rotation.y=1.25;put('L Forearm',s,P('L Forearm')?.lerp(P('L Hand'),.6).add(V().set(.09,0,.02)))}
  if(bow){const s=bowMesh();put('L Hand',s,P('L Hand')?.add(V().set(0,-.08,.02)))}
  const chest=P('Spine2'),hip=P('Pelvis'),head=P('Head'),neck=P('Neck');
@@ -83,26 +85,40 @@ function equip(c,gear){c.want=gear;if(!c.rig)return;const k=JSON.stringify(gear)
 
 const set=(o,x=0,y=0,z=0)=>{o.quaternion.setFromEuler(EU.set(x,y,z,'YXZ'))};
 const L=(a,b,t)=>a+(b-a)*t,L3=(a,b,t)=>a.map((v,i)=>L(v,b[i],t)),ease=t=>t*t*(3-2*t);
-// وضعيات الضرب: [كتف x,y,z، كوع x، جذع y]
-const SWING={U:[[-2.75,0,-.25,-1.15,.15],[-.55,0,.05,-.15,-.2]],D:[[.55,0,-.2,-1.9,-.3],[-1.45,0,.12,-.05,.25]],R:[[-1.25,-1.25,-.5,-.7,-.65],[-1.35,.85,0,-.25,.55]],L:[[-1.45,1.05,0,-1.2,.6],[-1.25,-1,-.45,-.25,-.55]]};
+// وضعيات الضرب: [كتف x,y,z، كوع x، دوران الجذع، ميلان]
+const SWING={U:[[-2.95,-.15,-.35,-1.0,-.3,-.16],[-.5,.25,.1,-.1,.35,.38]],D:[[.6,-.25,-.25,-2.0,-.55,-.05],[-1.5,.1,.14,-.02,.45,.3]],R:[[-1.35,-1.7,-.35,-.65,-.95,0],[-1.3,1.05,0,-.2,.85,.14]],L:[[-1.55,1.25,0,-1.1,.9,0],[-1.25,-1.35,-.5,-.15,-.8,.14]]};
 const BLOCK={U:[-2.3,.7,-.1,-1.15],D:[-.75,.5,0,-.75],R:[-1.1,-.55,-.35,-1.5],L:[-1.1,.85,0,-1.55]};
-// st: {speed, atk:{dir,p:'w'|'s',t}, block, dead, ride, aim, work}
+// st: {speed, fwd, side, atk, block, dead, ride, aim, work, flinch, roll}
 function animate(c,dt,st){const j=c.j,sp=st.speed||0,now=performance.now()/1000;
- c.walkA=L(c.walkA,sp>.3?1:0,Math.min(1,dt*9));c.ph+=dt*(sp>.3?3.2+sp*1.25:0);const a=c.walkA,run=clamp((sp-3)/3,0,1),s=Math.sin(c.ph),co=Math.cos(c.ph);
- let lean=run*.16*a,tw=a*s*.08,arm=[[s*a*(.45+run*.4)+Math.sin(now*1.7+c.ph)*.02,0,-.06],[-s*a*(.45+run*.4),0,.06]],el=[-.16-a*run*.8,-.16-a*run*.8];
- const armed=c.want.weapon&&c.want.weapon!=='fist';if(armed){arm[0]=[arm[0][0]*.4-.18,0,-.14];el[0]=-.75}
- if(c.want.shield){arm[1]=[arm[1][0]*.35-.25,0,.14];el[1]=-.95}
- if(st.work){const k=Math.sin(now*7);arm[0]=[-1.6+k*.9,0,-.05];el[0]=-.6+k*.3;arm[1]=[-1.3+k*.7,0,.05];el[1]=-.7;lean=.18-k*.14}
+ c.walkA=L(c.walkA,sp>.3?1:0,Math.min(1,dt*10));const a=c.walkA,run=clamp((sp-2.6)/3.2,0,1);
+ // طول الخطوة يطابق السرعة حتى الرجل ما تزحلگ
+ const stride=1.35+run*1.45;if(sp>.3)c.ph+=dt*6.283*sp/stride;
+ const s=Math.sin(c.ph),co=Math.cos(c.ph),k=Math.min(1,dt*10);c.fwd=L(c.fwd??1,st.fwd??1,k);c.side=L(c.side??0,st.side??0,k);
+ const amp=(.44+run*.38)*a,swing=(.38+run*.62)*a*c.fwd;
+ let lean=run*.2*a*c.fwd,tw=a*s*(.09+run*.06)*c.fwd,arm=[[s*swing+Math.sin(now*1.6+c.ph*.1)*.015,0,-.07],[-s*swing,0,.07]],el=[-.18-a*(.12+run*1.15),-.18-a*(.12+run*1.15)];
+ const armed=c.want.weapon&&c.want.weapon!=='fist';if(armed){arm[0]=[arm[0][0]*.55-.14,0,-.16];el[0]=-.6-run*.5}
+ if(c.want.shield){arm[1]=[arm[1][0]*.45-.22,0,.16];el[1]=-.95}
+ if(st.work){const q=Math.sin(now*7);arm[0]=[-1.6+q*.9,0,-.05];el[0]=-.6+q*.3;arm[1]=[-1.3+q*.7,0,.05];el[1]=-.7;lean=.18-q*.14}
  if(st.aim){arm[1]=[-1.52,.12,.02];el[1]=-.04;arm[0]=[-1.45,.75,-.5];el[0]=-2.1;tw=-.35}
- if(st.block){const b=BLOCK[st.block];arm[0]=[b[0],b[1],b[2]];el[0]=b[3];if(c.want.shield){arm[1]=st.block==='U'?[-2.2,-.5,.1]:st.block==='D'?[-.9,-.55,.1]:[-1.35,st.block==='L'?-.2:-.8,.1];el[1]=-1.15}}
- if(st.atk){const{dir,p,t}=st.atk,[from,to]=SWING[dir],base=[arm[0][0],arm[0][1],arm[0][2],el[0],tw];const v=p==='w'?L3(base,from,ease(Math.min(1,t))):t<1?L3(from,to,ease(Math.max(0,t))):L3(to,base,ease(clamp((t-1)/.8,0,1)));
-  arm[0]=[v[0],v[1],v[2]];el[0]=v[3];tw=v[4]}
+ if(st.block){const b=BLOCK[st.block];arm[0]=[b[0],b[1],b[2]];el[0]=b[3];if(c.want.shield){arm[1]=st.block==='U'?[-2.2,-.5,.1]:st.block==='D'?[-.9,-.55,.1]:[-1.35,st.block==='L'?-.2:-.8,.1];el[1]=-1.15}lean+=.08}
+ let ext=0,lunge=0;
+ if(st.atk){const{dir,p,t}=st.atk,[from,to]=SWING[dir],base=[arm[0][0],arm[0][1],arm[0][2],el[0],tw,lean];let v,w=0;
+  if(p==='w'){const u=ease(Math.min(1,t));v=L3(base,from,u);w=u*.5}else if(t<1){const u=1-Math.pow(1-Math.max(0,t),2.4);v=L3(from,to,u);w=.5+u*.5;lunge=u}else{const u=ease(clamp((t-1)/.55,0,1));v=L3(to,base,u);w=1-u;lunge=1-u}
+  arm[0]=[v[0],v[1],v[2]];el[0]=v[3];tw=v[4];lean=v[5];ext=dir==='U'?w*.55:w;
+  if(!st.block){arm[1]=c.want.shield?[-.75,-.35,.3]:[-.5*w,0,.3];el[1]=c.want.shield?-1.2:-.9}}
+ if(st.flinch>0){const f=Math.min(1,st.flinch*4);lean-=.38*f;tw+=.2*f;arm[0][2]-=.3*f;arm[1][2]+=.3*f}
+ if(c.wpn){c.wpn.o.quaternion.copy(c.wpn.q0);if(ext>.01)c.wpn.o.quaternion.slerp(c.wpn.q1,ext)}
  for(let i=0;i<2;i++){set(j.arms[i],...arm[i]);set(j.elbows[i],el[i])}
- if(st.ride){const run2=st.ride>9;for(let i=0;i<2;i++){const d=i?1:-1;set(j.legs[i],-1.15-(run2?.1:0),0,d*.42);set(j.knees[i],1.25,0,-d*.2)}lean=run2?.3:.04}
- else for(let i=0;i<2;i++){const d=i?-1:1,amp=(.48+run*.35)*a;set(j.legs[i],s*d*amp,0,(i?1:-1)*.02);set(j.knees[i],Math.max(0,-co*d)*(1.05+run*.5)*a+.04)}
- set(j.spine,lean,tw,0);
- c.body.position.y=st.ride?0:Math.abs(co)*(.03+run*.06)*a;
- c.body.rotation.x=L(c.body.rotation.x,st.dead?-1.53:0,Math.min(1,dt*7));if(st.dead)c.body.position.y=.14;
+ let hipY=0;
+ if(st.ride){const run2=st.ride>9;for(let i=0;i<2;i++){const d=i?1:-1;set(j.legs[i],-1.15-(run2?.1:0),0,d*.42);set(j.knees[i],1.25,0,-d*.2)}lean+=run2?.25:.04}
+ else{const fight=st.atk||st.block;for(let i=0;i<2;i++){const ph=c.ph+(i?Math.PI:0),sn=Math.sin(ph),cs=Math.cos(ph);
+   let x=-sn*amp*c.fwd+(Math.abs(c.fwd)<.4?-Math.abs(sn)*.1*a:0),z=(i?.035:-.035)+sn*amp*.55*c.side*(i?1:1),kn=.05+Math.pow(Math.max(0,cs*(c.fwd<-.3?-1:1)),1.3)*(1.05+run*.9)*a+Math.max(0,-sn)*.12*a;
+   if(fight&&sp<1){x+=i?-.3-.3*lunge:.16+.14*lunge;kn+=i?.35+.35*lunge:.12;z+=i?.09:-.09}
+   set(j.legs[i],x,0,z);set(j.knees[i],kn)}
+  hipY=-(1-Math.cos(s*amp))*.75+run*a*Math.abs(co)*.07;if(fight&&sp<1)hipY=-.05-.07*lunge}
+ set(j.spine,lean,tw,-c.side*.05*a);
+ let ry=hipY,rx=0;if(st.roll>0){const u=1-st.roll/.38;rx=Math.sin(u*Math.PI)*.75;ry=-Math.sin(u*Math.PI)*.3}
+ c.body.position.y=ry;c.body.rotation.x=st.dead?L(c.body.rotation.x,-1.53,Math.min(1,dt*7)):L(c.body.rotation.x,rx,Math.min(1,dt*18));if(st.dead)c.body.position.y=.14;
  if(c.rig&&c.g.visible)drive(c)}
 function removeChar(c){scene.remove(c.g)}
 

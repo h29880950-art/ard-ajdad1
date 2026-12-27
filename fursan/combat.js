@@ -38,11 +38,11 @@ function stepBits(dt){shake=Math.max(0,shake-dt*2.6);for(let i=bits.length-1;i>=
 // ===== الضرر =====
 function damage(t,dmg,dir,from){if(t.owner){netSend({k:'hit',to:t.owner,uid:t.id,dmg,dir,from:{x:from.x,z:from.z,side:from.side}});return}receive(t,dmg,dir,from)}
 const near01=u=>Math.max(0,1-dist(u,me)/45);
-function receive(t,dmg,dir,from){if(!alive(t))return;const ang=Math.abs(angle(Math.atan2(from.x-t.x,from.z-t.z)-t.h));
+function receive(t,dmg,dir,from){if(!alive(t))return;if(t.roll>0)return;const ang=Math.abs(angle(Math.atan2(from.x-t.x,from.z-t.z)-t.h));
  if(t.block&&ang<1.5&&(dir==='A'?t.shield:t.shield||t.block===need(dir))){SFX.clang(near01(t));if(near01(t)>.3){const k=.45;burst(t.x+(from.x-t.x)*k,HT(t.x,t.z)+1.35,t.z+(from.z-t.z)*k,'spark',14)}if(t===me||from.side===pid)shake=Math.max(shake,.35);knock(t,from,.18);return}
- dmg*=1-(ARMORS[t.armor]?.red||0);t.hp-=dmg;t.hurtBy=from.side;SFX.hit(near01(t));if(near01(t)>.2)burst(t.x,HT(t.x,t.z)+1.25,t.z,'blood',7);knock(t,from,dmg>25?.45:.25);t.flinch=.25;if(t===me)shake=Math.max(shake,.55);else if(from.side===pid)shake=Math.max(shake,.25);
+ dmg*=1-(ARMORS[t.armor]?.red||0);t.hp-=dmg;t.hurtBy=from.side;SFX.hit(near01(t));if(near01(t)>.2)burst(t.x,HT(t.x,t.z)+1.25,t.z,'blood',7);knock(t,from,dmg>25?.45:.25);t.flinch=.25;t.barT=4;if(from.side===pid&&dir!=='A')hitStop=.075;if(t===me)shake=Math.max(shake,.55);else if(from.side===pid)shake=Math.max(shake,.25);
  if(t===me){$('hurt').style.opacity=1;setTimeout(()=>$('hurt').style.opacity=0,220)}
- if(t.atk&&t.atk.p==='w'&&dmg>12)t.atk=null;
+ if(t.atk&&t.atk.p==='w'&&dmg>12&&!(t===me&&t.atk.hold>.2))t.atk=null;
  if(t.hp<=0){t.hp=0;t.dead=performance.now();t.atk=t.block=null;if(from.side===pid)reward(t);else if(from.side!=='bandit'&&from.side!=='guard')netSend({k:'kill',to:from.side,side:t.side,kind:t.kind});
   if(t===me)onMyDeath();else if(t.side===pid){const i=S.troops.indexOf(t.rec);if(i>=0)S.troops.splice(i,1);say('☠️ مات من جنودك '+TROOPS[t.kind].n);save()}}}
 const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -58,12 +58,17 @@ function stepArrows(dt){for(let i=arrows.length-1;i>=0;i--){const a=arrows[i],p=
    a.m.lookAt(p.x+a.vx,p.y+a.vy,p.z+a.vz)}if(a.life<=0){scene.remove(a.m);arrows.splice(i,1)}}}
 
 // ===== حركة الضربة =====
-function stepAtk(u,dt){const a=u.atk;if(!a)return;const spd=WEAPONS[u.weapon]?.spd||1;
- if(a.p==='w'){a.t=Math.min(1,a.t+dt*spd/(u===me?.3:.55));if(a.t>=1&&a.release){a.p='s';a.t=0;SFX.swing(near01(u))}}
- else{a.t+=dt*spd/.3;if(!a.hit&&a.t>=.55){a.hit=1;strike(u,a.dir)}if(a.t>=1.8)u.atk=null}}
-function strike(u,dir){const w=WEAPONS[u.weapon]||WEAPONS.fist,reach=w.reach+(u.horse?.8:0);let best=null,bd=1e9;
- for(const t of everyone()){if(t===u||!alive(t)||!hostile(u,t))continue;const d=dist(u,t);if(d>reach+.35||d>=bd)continue;if(Math.abs(angle(Math.atan2(t.x-u.x,t.z-u.z)-u.h))>(dir==='D'?.6:1.35))continue;best=t;bd=d}
- if(best){let dmg=w.dmg*rand(.85,1.15);if(u.horse&&u.speed>6)dmg*=1+u.speed/18;if(u!==me)dmg*=.75;damage(best,dmg,dir,u)}}
+let hitStop=0;const trails=[];
+function trail(u,dir){if(dir==='D'||near01(u)<.4)return;const r=(WEAPONS[u.weapon]?.reach||1.5)*.8,g=new THREE.RingGeometry(r*.55,r,24,1,dir==='U'?-.2:-2.75,dir==='U'?2.1:2.35);
+ const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xfff1d0,transparent:true,opacity:.34,side:THREE.DoubleSide,depthWrite:false})),h=new THREE.Group();h.add(m);h.position.set(u.x,HT(u.x,u.z)+(u.horse?2:1.25),u.z);h.rotation.y=u.h;
+ if(dir==='U'){m.rotation.y=-Math.PI/2}else{m.rotation.x=Math.PI/2;m.rotation.y=dir==='R'?.12:-.12}scene.add(h);trails.push({h,m,life:.16})}
+function stepTrails(dt){for(let i=trails.length-1;i>=0;i--){const t=trails[i];t.life-=dt;t.m.material.opacity=.34*Math.max(0,t.life/.16);if(t.life<=0){scene.remove(t.h);t.m.geometry.dispose();t.m.material.dispose();trails.splice(i,1)}}}
+function stepAtk(u,dt){const a=u.atk;if(!a)return;const spd=WEAPONS[u.weapon]?.spd||1;if(u===me&&hitStop>0){hitStop-=dt;dt*=.08}
+ if(a.p==='w'){a.t=Math.min(1,a.t+dt*spd/(u===me?.17:.62));if(a.t>=1){if(a.release){a.p='s';a.t=0;SFX.swing(near01(u));trail(u,a.dir)}else a.hold=(a.hold||0)+dt}}
+ else{a.t+=dt*spd/.22;if(!a.hit&&a.t>=.5){a.hit=1;strike(u,a.dir)}if(a.t>=1.55)u.atk=null}}
+function strike(u,dir){const w=WEAPONS[u.weapon]||WEAPONS.fist,reach=w.reach+(u.horse?.8:0),power=1+Math.min(.5,(u.atk?.hold||0)*.6);let best=null,bd=1e9;
+ for(const t of everyone()){if(t===u||!alive(t)||!hostile(u,t))continue;const d=dist(u,t);if(d>reach+.55||d>=bd)continue;if(Math.abs(angle(Math.atan2(t.x-u.x,t.z-u.z)-u.h))>(dir==='D'?.7:1.5))continue;best=t;bd=d}
+ if(best){let dmg=w.dmg*rand(.9,1.15)*(u===me?power:.7);if(u.horse&&u.speed>6)dmg*=1+u.speed/18;damage(best,dmg,dir,u)}}
 
 // ===== عقل الجنود والأعداء =====
 let order='follow';
@@ -75,8 +80,8 @@ function think(u,dt){if(!alive(u))return;u.cd-=dt;u.scan=(u.scan||0)-dt;
  if(t){const d=dist(u,t);u.h=Math.atan2(t.x-u.x,t.z-u.z);const reach=(WEAPONS[u.weapon]?.reach||1.5)+(u.horse?.8:0);
   const ranged=u.bow&&d>6;if(u.useBow!==ranged){u.useBow=ranged}
   if(ranged){if(d>26){tx=t.x;tz=t.z}else if(u.cd<=0){u.aim=(u.aim||0)+dt;if(u.aim>1.1){const v=30,dy=HT(t.x,t.z)-HT(u.x,u.z)+1.1-1.45,tt=d/v,err=(1-u.skill)*.09;const h=u.h+rand(-err,err);shoot(u.x,HT(u.x,u.z)+1.45,u.z,Math.sin(h)*v,(dy+4.5*tt*tt)/tt+rand(-err,err)*v*.4,Math.cos(h)*v,u.side,u.side===pid?16:11);u.aim=0;u.cd=rand(1.6,2.8)}}}
-  else{if(d>reach*.85){tx=t.x;tz=t.z;stop=reach*.8}
-   if(!u.atk&&u.cd<=0&&d<reach+.3){u.atk={dir:'UDLR'[Math.random()*4|0],p:'w',t:0,release:1};u.cd=rand(1.4,2.8)-u.skill*.8;u.block=null}
+  else{if(d>reach*.85){tx=t.x;tz=t.z;stop=reach*.8}else if(!u.atk&&u.cd>.5&&!u.block){const sd=u.seed%2?1:-1;tx=u.x+Math.cos(u.h)*sd;tz=u.z-Math.sin(u.h)*sd;stop=.05;sp=.9}
+   const busy=u.side!==pid&&everyone().filter(o=>o!==u&&o.atk&&o.target===t).length>=2;if(!u.atk&&u.cd<=0&&d<reach+.3&&!busy){u.atk={dir:'UDLR'[Math.random()*4|0],p:'w',t:0,release:1};u.cd=rand(1.5,2.9)-u.skill*.8;u.block=null}
    else if(!u.atk){const a=t.atk;if(a&&d<4){if(u.seen!==a){u.seen=a;u.blockOk=Math.random()<u.skill*.85;u.react=rand(.1,.3)}u.react-=dt;if(u.react<=0)u.block=u.blockOk?need(a.dir):u.shield&&Math.random()<.02?'D':u.block}else u.block=null}}}
  else{u.useBow=false;u.block=null;u.aim=0;
   if(u.side===pid){if(order==='follow'){const i=u.slot||0,row=Math.floor(i/6),k=i%6,sd=k%2?1:-1,col=sd*(2.2+(k>>1)*1.5),back=.4+row*1.8+(k>>1)*.5,f=me.h;tx=me.x-Math.sin(f)*back+Math.cos(f)*col;tz=me.z-Math.cos(f)*back-Math.sin(f)*col;stop=.6;sp=u.horse?10:6.4;
@@ -86,7 +91,7 @@ function think(u,dt){if(!alive(u))return;u.cd-=dt;u.scan=(u.scan||0)-dt;
  if(tx!=null&&!u.aim){const d=Math.hypot(tx-u.x,tz-u.z);if(d>stop){const k=Math.min(d,sp*dt),dx=(tx-u.x)/d,dz=(tz-u.z)/d,ox=u.x,oz=u.z;u.x+=dx*k;u.z+=dz*k;collide(u,u.horse?.7:.38);
     // إذا علگ بحايط يلف حواليه
     if(Math.hypot(u.x-ox,u.z-oz)<k*.35){u.side_=u.side_||(Math.random()<.5?1:-1);u.x+=-dz*k*u.side_;u.z+=dx*k*u.side_;collide(u,.38)}
-    u.speed=sp;if(!t)u.h=Math.atan2(dx,dz)}else if(!t&&u.side===pid)u.h=me.h}
+    u.speed=Math.min(sp,Math.hypot(u.x-ox,u.z-oz)/Math.max(dt,.001));if(!t)u.h=Math.atan2(dx,dz)}else if(!t&&u.side===pid)u.h=me.h}
  for(const o of local.values()){if(o===u||!alive(o))continue;const dx=u.x-o.x,dz=u.z-o.z,d=Math.hypot(dx,dz);if(d<.7&&d>.01){u.x+=dx/d*(.7-d)*.5;u.z+=dz/d*(.7-d)*.5}}
  stepAtk(u,dt)}
 

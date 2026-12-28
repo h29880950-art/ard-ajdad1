@@ -5,16 +5,16 @@ const PRICES={baghdad:{spice:.65,dates:1.25,cloth:1.3,water:2.2,tool:1.2},mosul:
 const glut={};
 const priceOf=(place,k,selling)=>Math.max(1,Math.round(GOODS[k].price*(PRICES[place]?.[k]||1)*(1-(glut[place+k]||0))*(selling?.85:1.15)));
 const bag=(k,n)=>{S.bag[k]=(S.bag[k]||0)+n;if(S.bag[k]<=0)delete S.bag[k]};
-const bagCount=()=>Object.values(S.bag).reduce((a,b)=>a+b,0),BAGMAX=()=>S.horse?60:24;
+const bagCount=()=>Object.values(S.bag).reduce((a,b)=>a+b,0),BAGMAX=()=>(S.horse?60:24)+Object.entries(S.pack||{}).reduce((a,[k,n])=>a+PACK[k].cap*n,0);
 const tier=()=>S.renown>=600?4:S.renown>=250?3:S.renown>=80?2:S.renown>=20?1:0;
 const TIERS=['غريب','مقاتل','فارس','قائد','أمير'],limit=()=>4+tier()*5;
 
-function panel(title,rows){document.exitPointerLock?.();const p=$('panel');p.style.display='block';p.innerHTML='<h2></h2>';p.firstChild.textContent=title;
+function panel(title,rows){document.exitPointerLock?.();$('inv').style.display='none';const p=$('panel');p.style.display='block';p.innerHTML='<h2></h2>';p.firstChild.textContent=title;
  for(const r of rows){const d=document.createElement('div');d.className='row';const t=document.createElement('span');t.textContent=r[0];if(r[2]){const s=document.createElement('small');s.textContent=r[2];t.append(s)}d.append(t);const bs=document.createElement('span');
   for(const[label,fn,off]of r[1]||[]){const b=document.createElement('button');b.textContent=label;b.disabled=!!off;b.onclick=()=>{fn();save();hud()};bs.append(b,' ')}d.append(bs);p.append(d)}
  const c=document.createElement('button');c.textContent='✖ إغلاق';c.style.cssText='display:block;margin:10px auto 0';c.onclick=closeUI;p.append(c)}
-function closeUI(){$('panel').style.display='none';$('map').style.display='none'}
-const uiOpen=()=>$('panel').style.display==='block'||$('map').style.display==='block';
+function closeUI(){$('inv').style.display='none';$('panel').style.display='none';$('map').style.display='none'}
+const uiOpen=()=>$('inv').style.display==='flex'||$('panel').style.display==='block'||$('map').style.display==='block';
 const pay=n=>{if(S.gold<n){say('ما عندك فلوس كافية، اشتغل أول');return false}S.gold-=n;SFX.coin();return true};
 
 // ===== الأسواق والمحلات =====
@@ -26,15 +26,12 @@ function smith(){const weap=Object.entries(WEAPONS).filter(([k])=>k!=='fist').ma
  panel('⚒️ الحداد',[...weap,...arm,['🛡️ ترس',[[S.shield?'✅ عندك':'اشتري '+fmt(300),()=>{if(pay(300)){S.shield=true;syncMe();smith()}},S.shield]],'يصد من كل الجهات والسهام'],
   ['🏹 قوس',[[S.bow?'✅ عندك':'اشتري '+fmt(500),()=>{if(pay(500)){S.bow=true;S.arrows+=20;smith()}},S.bow]],'دوس Q حتى تبدله بالسيف'],['➶ سهام ×20 (عندك '+S.arrows+')',[['اشتري '+fmt(40),()=>{if(pay(40)){S.arrows+=20;smith()}},!S.bow]]],
   ['🔨 اصنع عدّة حديد',[['اصنع',()=>{bag('ore',-2);bag('wood',-1);bag('tool',1);SFX.clang(1);say('صنعت عدّة حديد، بيعها بالسوق');smith()},(S.bag.ore||0)<2||!S.bag.wood]],'تحتاج 2 حديد خام و1 حطب']])}
-function stable(){panel('🐎 الاسطبل',Object.entries(HORSES).map(([k,h])=>[h.n,[[S.horse===k?'✅ حصانك':'اشتري '+fmt(h.price),()=>{if(pay(h.price)){S.horse=k;say('مبروك '+h.n+'! دوس H حتى تركب');stable()}},S.horse===k]],'السرعة '+h.sp+' · ويزيد حمل الخرج']))}
+function stable(){invState();panel('🐎 الاسطبل',[...Object.entries(HORSES).map(([k,h])=>{const own=S.stable.includes(k);return[h.n,[[S.horse===k?'✅ حصانك':own?'خليه حصانك':'اشتري '+fmt(h.price),()=>{if(!own){if(!pay(h.price))return;S.stable.push(k);say('مبروك '+h.n+'! دوس H حتى تركب')}S.horse=k;stable()},S.horse===k]],'السرعة '+h.sp+' · ويزيد حمل الخرج']}),
+ ...Object.entries(PACK).map(([k,a])=>[a.n+(S.pack[k]?' × '+S.pack[k]:''),[['اشتري '+fmt(a.price),()=>{if(pay(a.price)){S.pack[k]=(S.pack[k]||0)+1;stable()}},(S.pack[k]||0)>=5]],'يشيل '+a.cap+' زيادة بالخرج'])])}
 function hire(t){const T=TROOPS[t];if(S.troops.length>=limit())return say('جيشك وصل حدّه ('+limit()+')، زيد سمعتك');if(!pay(T.cost))return false;S.troops.push({t,xp:0});syncTroops();say('انضم إلك '+T.n);return true}
 const troopRows=list=>list.map(t=>{const T=TROOPS[t];return[T.n,[['جنّده '+fmt(T.cost),()=>hire(t),S.troops.length>=limit()]],'أجرته '+T.wage+' باليوم · دمه '+T.hp]});
 function army(){const counts={};S.troops.forEach(r=>counts[r.t]=(counts[r.t]||0)+1);const next={peasant:'spear',spear:'sword',sword:'knight'};
  panel('⚔️ جيشك '+S.troops.length+'/'+limit(),S.troops.length?Object.entries(counts).map(([t,n])=>{const up=next[t],cost=up?Math.round((TROOPS[up].cost-TROOPS[t].cost)*.8):0;return[TROOPS[t].n+' × '+n,[...(up?[['رقّي واحد '+fmt(cost),()=>{const r=S.troops.find(r=>r.t===t&&r.xp>=2);if(!r)return say('لازم يقاتل أول (ياخذ خبرة)');if(pay(cost)){S.troops.splice(S.troops.indexOf(r),1,{t:up,xp:0});syncTroops();army()}}]]:[]),['سرّح',()=>{S.troops.splice(S.troops.findIndex(r=>r.t===t),1);syncTroops();army()}]],'أجرة الواحد '+TROOPS[t].wage]}):[['ما عندك جنود. جنّد من مختار القرية أو الخان']])}
-function inventory(){panel('🎒 أغراضك',[['السلاح',[],WEAPONS[S.weapon].n+(S.shield?' + ترس':'')+(S.bow?' · قوس ('+S.arrows+' سهم)':'')],['الدرع',[],ARMORS[S.armor].n],['الحصان',[],S.horse?HORSES[S.horse].n:'ماكو'],
- ...S.owned.filter(k=>WEAPONS[k]).map(k=>[WEAPONS[k].n,[['احمله',()=>{S.weapon=k;syncMe();inventory()},S.weapon===k]]]),
- ...Object.entries(S.bag).map(([k,n])=>[GOODS[k]?.n+' × '+n,[]]),['🍞 خبز × '+(S.bread||0),[['كُل',()=>{S.bread--;S.food=Math.min(100,S.food+35);S.hp=me.hp=Math.min(me.max,me.hp+15);inventory()},!S.bread]]],['⚔️ الجيش',[['عرض',army]]]])}
-
 // ===== الديوان والمهام =====
 function newQuest(city){const r=Math.random();if(r<.55){const n=3+tier()*2;S.quest={type:'kill',need:n,got:0,gold:60*n,renown:8+n,text:'اقتل '+n+' من قطاع الطرق',city:city.id}}
  else{const other=CITIES.filter(c=>c!==city)[Math.random()*2|0];S.quest={type:'letter',to:other.id,gold:220,renown:10,text:'وصّل رسالة لديوان '+other.n,city:city.id}}}

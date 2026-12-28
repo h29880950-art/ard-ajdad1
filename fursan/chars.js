@@ -52,13 +52,13 @@ function makeChar(look){const g=G3(),body=G3();g.add(body);const o=()=>new THREE
  scene.add(g);
  model(look.m).then(src=>{const root=THREE.SkeletonUtils.clone(src);root.traverse(m=>{if(m.isMesh&&m.userData.part==='body')m.material=look.outfit?dressed(m.material,look.outfit):m.material;if(m.isMesh&&m.userData.part==='body'&&look.tint!=null)m.material=tinted(m.material,look.tint)});
   const bb=new THREE.Box3();root.updateMatrixWorld(true);root.traverse(b=>{if(b.isBone)bb.expandByPoint(b.getWorldPosition(V()))});
-  const H=look.female?1.7:1.8,s=H*.93/(bb.max.y-bb.min.y),holder=G3();holder.scale.setScalar(s);holder.position.y=-bb.min.y*s;holder.add(root);c.rig=rig(root);body.add(holder);c.holder=holder;equip(c,c.want)}).catch(()=>{});
+  const H=look.female?1.7:1.8,s=H*.93/(bb.max.y-bb.min.y),holder=G3();holder.scale.setScalar(s);holder.position.y=-bb.min.y*s;holder.add(root);c.rig=rig(root);body.add(holder);c.holder=holder;mocapRig(c);equip(c,c.want)}).catch(()=>{});
  return c}
 // يلبس السلاح والدرع: نوقف الجسم بوقفة محايدة ونثبت القطع على العظام
 function equip(c,gear){c.want=gear;if(!c.rig)return;const k=JSON.stringify(gear);if(k===c.gearKey)return;c.gearKey=k;
  for(const it of c.items)it.parent?.remove(it);c.items=[];c.wpn=null;
  const sp=c.g.position.clone(),sr=c.g.rotation.clone(),br=c.body.rotation.x,by=c.body.position.y;c.g.position.set(0,0,0);c.g.rotation.set(0,0,0);c.body.rotation.x=0;c.body.position.y=0;
- const saved=[c.j.spine,...c.j.arms,...c.j.elbows,...c.j.legs,...c.j.knees].map(x=>[x,x.quaternion.clone()]);saved.forEach(([x])=>x.quaternion.set(0,0,0,1));drive(c);c.g.updateMatrixWorld(true);
+ const saved=[c.j.spine,...c.j.arms,...c.j.elbows,...c.j.legs,...c.j.knees].map(x=>[x,x.quaternion.clone()]);saved.forEach(([x])=>x.quaternion.set(0,0,0,1));restPose(c);drive(c);c.g.updateMatrixWorld(true);
  const B=c.rig.bones,P=n=>B['Bip01 '+n]?.getWorldPosition(V());
  const put=(bone,item,pos)=>{const b=B['Bip01 '+bone];if(!b||!pos)return;item.position.add(pos);c.g.add(item);item.updateMatrixWorld(true);b.attach(item);c.items.push(item)};
  const{weapon,armor,shield,bow,team=0x6b5a3a,hat,tool}=gear;
@@ -151,7 +151,7 @@ function animate(c,dt,st){const j=c.j,sp=st.speed||0,now=performance.now()/1000;
   for(let i=0;i<2;i++){const s=i?1:-1;set(j.legs[i],-.75*up+(i?-.22:.05)*q*dir,0,s*.17*q);set(j.knees[i],1.5*up+(i?.55:.08)*q);
    set(j.arms[i],dir>0?-(i?1.1:2.5)*q-.3*up:(i?.25:-.35)*q-.9*up,0,s*(.2+(i?.55:1.1)*q));set(j.elbows[i],-.25-(i?.9:.2)*q)}
   set(j.spine,.45*up+(dir>0?-.08:.05)*q,tw*.22*q,tw*.08*q)}
- if(c.rig&&c.g.visible)drive(c)}
+ if(c.rig&&c.g.visible){restPose(c);drive(c);const wl=applyMocap(c,dt,st);if(wl>0&&!st.dead&&!(st.roll>0))c.body.position.y*=1-wl}}
 function removeChar(c){scene.remove(c.g)}
 
 // ===== الخيل =====

@@ -40,7 +40,7 @@ function stepBits(dt){shake=Math.max(0,shake-dt*2.6);for(let i=bits.length-1;i>=
 function damage(t,dmg,dir,from){if(t.owner){netSend({k:'hit',to:t.owner,uid:t.id,dmg,dir,from:{x:from.x,z:from.z,side:from.side}});return}receive(t,dmg,dir,from)}
 const near01=u=>Math.max(0,1-dist(u,me)/45);
 function receive(t,dmg,dir,from){if(!alive(t))return;if(t===me&&window.GOD)return;if(t===me&&job)endJob();if(t.roll>0)return;const ang=Math.abs(angle(Math.atan2(from.x-t.x,from.z-t.z)-t.h));
- if(t.block&&ang<1.5&&(dir==='A'?t.shield:t.shield||t.block===need(dir))){SFX.clang(near01(t));if(near01(t)>.3){const k=.45;burst(t.x+(from.x-t.x)*k,HT(t.x,t.z)+1.35,t.z+(from.z-t.z)*k,'spark',14)}if(t===me||from.side===pid)shake=Math.max(shake,.35);knock(t,from,.18);return}
+ if(t.block&&ang<1.5&&(dir==='A'?t.shield:t.shield||t.block===need(dir))){SFX.clang(near01(t));if(near01(t)>.3){const k=.45;burst(t.x+(from.x-t.x)*k,HT(t.x,t.z)+1.35,t.z+(from.z-t.z)*k,'spark',14)}if(t===me||from.side===pid)shake=Math.max(shake,.35);knock(t,from,.18);if(dir!=='A'&&from.hp!==undefined&&!from.owner){from.atk=null;from.next=false;from.flinch=.3;const parry=t===me&&performance.now()-(me.blockT||0)<350;from.stun=parry?1.1:from===me?.3:.45;if(parry){ring(2400,.5,.12);say('⚔️ صدّة محكمة! اضربه هسه')}}t.flinch=Math.max(t.flinch||0,.1);return}
  dmg*=1-(ARMORS[t.armor]?.red||0);t.hp-=dmg;t.hurtBy=from.side;SFX.hit(near01(t));if(near01(t)>.2)burst(t.x,HT(t.x,t.z)+1.25,t.z,'blood',7);knock(t,from,dmg>25?.45:.25);t.flinch=.25;t.barT=4;if(from.side===pid&&dir!=='A')hitStop=.075;if(t===me)shake=Math.max(shake,.55);else if(from.side===pid)shake=Math.max(shake,.25);
  if(t===me){$('hurt').style.opacity=1;setTimeout(()=>$('hurt').style.opacity=0,220)}
  if(t.atk&&t.atk.p==='w'&&dmg>12&&!(t===me&&t.atk.hold>.2))t.atk=null;
@@ -69,11 +69,11 @@ function stepAtk(u,dt){const a=u.atk;if(!a)return;const spd=WEAPONS[u.weapon]?.s
  else{a.t+=dt*spd/.22;if(!a.hit&&a.t>=.5){a.hit=1;strike(u,a.dir)}if(a.t>=1.55)u.atk=null}}
 function strike(u,dir){const w=WEAPONS[u.weapon]||WEAPONS.fist,reach=w.reach+(u.horse?.8:0),power=1+Math.min(.5,(u.atk?.hold||0)*.6);let best=null,bd=1e9;
  for(const t of everyone()){if(t===u||!alive(t)||!hostile(u,t))continue;const d=dist(u,t);if(d>reach+.55||d>=bd)continue;if(Math.abs(angle(Math.atan2(t.x-u.x,t.z-u.z)-u.h))>(dir==='D'?.7:1.5))continue;best=t;bd=d}
- if(best){let dmg=w.dmg*rand(.9,1.15)*(u===me?power:.7);if(u.horse&&u.speed>6)dmg*=1+u.speed/18;damage(best,dmg,dir,u)}}
+ if(best){let dmg=w.dmg*rand(.9,1.15)*(u===me?power*(u.atk?.fin?1.35:1):.7);if(u.horse&&u.speed>6)dmg*=1+u.speed/18;damage(best,dmg,dir,u)}}
 
 // ===== عقل الجنود والأعداء =====
 let order='follow';
-function think(u,dt){if(!alive(u))return;u.cd-=dt;u.scan=(u.scan||0)-dt;
+function think(u,dt){if(u.stun>0&&!u.dead){u.stun-=dt;u.atk=u.block=null;u.speed=0;return}if(!alive(u))return;u.cd-=dt;u.scan=(u.scan||0)-dt;
  if(u.scan<=0){u.scan=.4+Math.random()*.3;let best=null,bd=u.side===pid?(order==='charge'?55:u.bow?30:14):u.bow?32:26;
   for(const t of everyone()){if(!alive(t)||!hostile(u,t))continue;const d=dist(u,t);if(d>=bd&&!(u.hurtBy===t.side&&d<45&&!best))continue;
    if(u.side==='guard'){const c=u.castle;if(Math.abs(t.x-c.x)>23||Math.abs(t.z-c.z)>23)continue}best=t;bd=Math.min(bd,d)}u.target=best}

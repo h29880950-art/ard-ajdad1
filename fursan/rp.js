@@ -3,18 +3,14 @@ const GOODS={wheat:{n:'🌾 حنطة',price:8},wood:{n:'🪵 حطب',price:9},or
 // كل مكان يغلّي ويرخّص بضاعة: اشتري من الرخيص وبيع بالغالي
 const PRICES={baghdad:{spice:.65,dates:1.25,cloth:1.3,water:2.2,tool:1.2},mosul:{cloth:.65,spice:1.35,dates:1.5,wood:1.6,wheat:1.2},basra:{dates:.6,cloth:1.45,spice:1.3,ore:1.5,wheat:1.4},v1:{wheat:.7,dates:.9,tool:1.5},v2:{wheat:.8,wood:1.3},v3:{water:.5,ore:1.3,tool:1.45},v4:{ore:.8,wheat:1.5,tool:1.4}};
 const glut={};
-const priceOf=(place,k,selling)=>Math.max(1,Math.round(GOODS[k].price*(PRICES[place]?.[k]||1)*(1-(glut[place+k]||0))*(selling?.85:1.15)));
+const priceOf=(place,k,selling)=>Math.max(1,Math.round(GOODS[k].price*(PRICES[place]?.[k]||1)*(1-(glut[place+k]||0))*(selling?.8:1.2)));
 const bag=(k,n)=>{S.bag[k]=(S.bag[k]||0)+n;if(S.bag[k]<=0)delete S.bag[k]};
 const bagCount=()=>Object.values(S.bag).reduce((a,b)=>a+b,0),BAGMAX=()=>(S.horse?60:24)+Object.entries(S.pack||{}).reduce((a,[k,n])=>a+PACK[k].cap*n,0);
 const tier=()=>S.renown>=600?4:S.renown>=250?3:S.renown>=80?2:S.renown>=20?1:0;
 const TIERS=['غريب','مقاتل','فارس','قائد','أمير'],limit=()=>4+tier()*5;
 
-function panel(title,rows){document.exitPointerLock?.();$('inv').style.display='none';const p=$('panel');p.style.display='block';p.innerHTML='<h2></h2>';p.firstChild.textContent=title;
- for(const r of rows){const d=document.createElement('div');d.className='row';const t=document.createElement('span');t.textContent=r[0];if(r[2]){const s=document.createElement('small');s.textContent=r[2];t.append(s)}d.append(t);const bs=document.createElement('span');
-  for(const[label,fn,off]of r[1]||[]){const b=document.createElement('button');b.textContent=label;b.disabled=!!off;b.onclick=()=>{fn();save();hud()};bs.append(b,' ')}d.append(bs);p.append(d)}
- const c=document.createElement('button');c.textContent='✖ إغلاق';c.style.cssText='display:block;margin:10px auto 0';c.onclick=closeUI;p.append(c)}
-function closeUI(){$('inv').style.display='none';$('panel').style.display='none';$('map').style.display='none'}
-const uiOpen=()=>$('inv').style.display==='flex'||$('panel').style.display==='block'||$('map').style.display==='block';
+function closeUI(){$('adm').style.display='none';$('inv').style.display='none';$('panel').style.display='none';$('map').style.display='none'}
+const uiOpen=()=>$('inv').style.display==='flex'||$('adm').style.display==='flex'||$('panel').style.display==='flex'||$('map').style.display==='block';
 const pay=n=>{if(S.gold<n){say('ما عندك فلوس كافية، اشتغل أول');return false}S.gold-=n;SFX.coin();return true};
 
 // ===== الأسواق والمحلات =====
@@ -23,9 +19,9 @@ function market(c){const rows=Object.entries(GOODS).map(([k,g])=>{const have=S.b
  panel('سوق '+c.n+' · '+bagCount()+'/'+BAGMAX(),rows)}
 function smith(){const weap=Object.entries(WEAPONS).filter(([k])=>k!=='fist').map(([k,w])=>{const own=S.owned.includes(k);return[w.n,[[own?(S.weapon===k?'✅ بإيدك':'احمله'):'اشتري '+fmt(w.price),()=>{if(!own){if(!pay(w.price))return;S.owned.push(k)}S.weapon=k;syncMe();smith()},S.weapon===k]],'ضرر '+w.dmg+' · مدى '+w.reach+' م']});
  const arm=Object.entries(ARMORS).filter(([k])=>k!=='rags').map(([k,a])=>{const own=S.owned.includes(k);return[a.n,[[own?(S.armor===k?'✅ لابسه':'البسه'):'اشتري '+fmt(a.price),()=>{if(!own){if(!pay(a.price))return;S.owned.push(k)}S.armor=k;syncMe();smith()},S.armor===k]],'يخفف الضرر '+Math.round(a.red*100)+'%']});
- panel('⚒️ الحداد',[...weap,...arm,['🛡️ ترس',[[S.shield?'✅ عندك':'اشتري '+fmt(300),()=>{if(pay(300)){S.shield=true;syncMe();smith()}},S.shield]],'يصد من كل الجهات والسهام'],
-  ['🏹 قوس',[[S.bow?'✅ عندك':'اشتري '+fmt(500),()=>{if(pay(500)){S.bow=true;S.arrows+=20;smith()}},S.bow]],'دوس Q حتى تبدله بالسيف'],['➶ سهام ×20 (عندك '+S.arrows+')',[['اشتري '+fmt(40),()=>{if(pay(40)){S.arrows+=20;smith()}},!S.bow]]],
-  ['🔨 اصنع عدّة حديد',[['اصنع',()=>{bag('ore',-2);bag('wood',-1);bag('tool',1);SFX.clang(1);say('صنعت عدّة حديد، بيعها بالسوق');smith()},(S.bag.ore||0)<2||!S.bag.wood]],'تحتاج 2 حديد خام و1 حطب']])}
+ panel('⚒️ الحداد',[...weap,...arm,['🛡️ ترس',[[S.shield?'✅ عندك':'اشتري '+fmt(700),()=>{if(pay(700)){S.shield=true;syncMe();smith()}},S.shield]],'يصد من كل الجهات والسهام'],
+  ['🏹 قوس',[[S.bow?'✅ عندك':'اشتري '+fmt(1400),()=>{if(pay(1400)){S.bow=true;S.arrows+=20;smith()}},S.bow]],'دوس Q حتى تبدله بالسيف'],['➶ سهام ×20 (عندك '+S.arrows+')',[['اشتري '+fmt(80),()=>{if(pay(80)){S.arrows+=20;smith()}},!S.bow]]],
+  ['⚒️ اشتغل على السندان',[['اطرق',()=>{closeUI();startJob('forge')},(S.bag.ore||0)<2||!S.bag.wood]],'2 حديد خام و1 حطب = عدّة حديد']])}
 function stable(){invState();panel('🐎 الاسطبل',[...Object.entries(HORSES).map(([k,h])=>{const own=S.stable.includes(k);return[h.n,[[S.horse===k?'✅ حصانك':own?'خليه حصانك':'اشتري '+fmt(h.price),()=>{if(!own){if(!pay(h.price))return;S.stable.push(k);say('مبروك '+h.n+'! دوس H حتى تركب')}S.horse=k;stable()},S.horse===k]],'السرعة '+h.sp+' · ويزيد حمل الخرج']}),
  ...Object.entries(PACK).map(([k,a])=>[a.n+(S.pack[k]?' × '+S.pack[k]:''),[['اشتري '+fmt(a.price),()=>{if(pay(a.price)){S.pack[k]=(S.pack[k]||0)+1;stable()}},(S.pack[k]||0)>=5]],'يشيل '+a.cap+' زيادة بالخرج'])])}
 function hire(t){const T=TROOPS[t];if(S.troops.length>=limit())return say('جيشك وصل حدّه ('+limit()+')، زيد سمعتك');if(!pay(T.cost))return false;S.troops.push({t,xp:0});syncTroops();say('انضم إلك '+T.n);return true}
@@ -33,43 +29,39 @@ const troopRows=list=>list.map(t=>{const T=TROOPS[t];return[T.n,[['جنّده '+
 function army(){const counts={};S.troops.forEach(r=>counts[r.t]=(counts[r.t]||0)+1);const next={peasant:'spear',spear:'sword',sword:'knight'};
  panel('⚔️ جيشك '+S.troops.length+'/'+limit(),S.troops.length?Object.entries(counts).map(([t,n])=>{const up=next[t],cost=up?Math.round((TROOPS[up].cost-TROOPS[t].cost)*.8):0;return[TROOPS[t].n+' × '+n,[...(up?[['رقّي واحد '+fmt(cost),()=>{const r=S.troops.find(r=>r.t===t&&r.xp>=2);if(!r)return say('لازم يقاتل أول (ياخذ خبرة)');if(pay(cost)){S.troops.splice(S.troops.indexOf(r),1,{t:up,xp:0});syncTroops();army()}}]]:[]),['سرّح',()=>{S.troops.splice(S.troops.findIndex(r=>r.t===t),1);syncTroops();army()}]],'أجرة الواحد '+TROOPS[t].wage]}):[['ما عندك جنود. جنّد من مختار القرية أو الخان']])}
 // ===== الديوان والمهام =====
-function newQuest(city){const r=Math.random();if(r<.55){const n=3+tier()*2;S.quest={type:'kill',need:n,got:0,gold:60*n,renown:8+n,text:'اقتل '+n+' من قطاع الطرق',city:city.id}}
- else{const other=CITIES.filter(c=>c!==city)[Math.random()*2|0];S.quest={type:'letter',to:other.id,gold:220,renown:10,text:'وصّل رسالة لديوان '+other.n,city:city.id}}}
+function newQuest(city){const r=Math.random();if(r<.55){const n=3+tier()*2;S.quest={type:'kill',need:n,got:0,gold:32*n,renown:8+n,text:'اقتل '+n+' من قطاع الطرق',city:city.id}}
+ else{const other=CITIES.filter(c=>c!==city)[Math.random()*2|0];S.quest={type:'letter',to:other.id,gold:160,renown:10,text:'وصّل رسالة لديوان '+other.n,city:city.id}}}
 function questDone(){const q=S.quest;S.gold+=q.gold;S.renown+=q.renown;S.quest=null;SFX.coin();say('✅ خلصت المهمة: '+fmt(q.gold)+' و+'+q.renown+' سمعة')}
 function lord(c){const F=FACTIONS[c.f],q=S.quest;if(q?.type==='letter'&&q.to===c.id)questDone();
  panel('🏛️ '+F.lord+' · '+F.n,[
   S.quest?['📜 '+S.quest.text+(S.quest.type==='kill'?' ('+S.quest.got+'/'+S.quest.need+')':''),[['ألغي',()=>{S.quest=null;lord(c)}]]]:['اطلب مهمة',[['📜 أريد شغل',()=>{newQuest(c);say(S.quest.text);lord(c)}]]],
   ['البيعة',[[S.faction===c.f?'✅ إنت من رجاله':'بايع '+F.lord,()=>{S.faction=c.f;syncMe();say('صرت من رجال '+F.n);lord(c)},S.faction===c.f||tier()<1]],tier()<1?'لازم سمعتك 20 (تصير مقاتل)':'تلبس ألوانهم وتاخذ راتب يومي'],
   ['اشتري حرس من الديوان',[],S.faction===c.f?'':'بس لرجال الإمارة'],...(S.faction===c.f?troopRows(['sword','knight']):[])])}
-function tavern(){panel('🍵 الخان',[['استكان چاي وراحة',[['ارتاح '+fmt(10),()=>{if(pay(10)){me.hp=me.max;say('ارتحت ورجعت صحتك');closeUI()}}]]],['تشريب',[['كُل '+fmt(15),()=>{if(pay(15)){S.food=100;say('عافيتك')}}]]],...troopRows(['spear','archer','sword'])])}
+function tavern(){panel('🍵 الخان',[['استكان چاي وراحة',[['ارتاح '+fmt(25),()=>{if(pay(25)){me.hp=me.max;say('ارتحت ورجعت صحتك');closeUI()}}]]],['تشريب',[['كُل '+fmt(35),()=>{if(pay(35)){S.food=100;say('عافيتك')}}]]],['🐟 مسگوف من صيدك',[['اشوي',()=>{bag('fish',-1);S.food=100;me.hp=me.max;say('عافيتك، مسگوف يرد الروح');tavern()},!S.bag.fish]],'تحتاج سمچة وحدة'],...troopRows(['spear','archer','sword'])])}
 function elder(v){panel('👳 مختار '+v.n,[['"يا ولدي، إذا ما عندك شي: اگطع حطب بالغابة، احصد حنطتنا، وبيعها بالسوق."'],...troopRows(['peasant','spear']),
- ['🚰 وصّل ماي للمدينة',[['خذ الشغل',()=>{if(S.quest)return say('خلص مهمتك الأولى');const c=CITIES.reduce((a,b)=>dist(a,v)<dist(b,v)?a:b);S.quest={type:'water',to:c.id,gold:70,renown:3,text:'وصّل الماي للخباز في '+c.n};say(S.quest.text);closeUI()}]],'أجرة 70']])}
+ ['🚰 وصّل ماي للمدينة',[['خذ الشغل',()=>{if(S.quest)return say('خلص مهمتك الأولى');const c=CITIES.reduce((a,b)=>dist(a,v)<dist(b,v)?a:b);S.quest={type:'water',to:c.id,gold:55,renown:3,text:'وصّل الماي للخباز في '+c.n};say(S.quest.text);closeUI()}]],'أجرة 55']])}
 function food(){const q=S.quest,c=CITIES.reduce((a,b)=>dist(a,me)<dist(b,me)?a:b);if(q?.type==='water'&&q.to===c.id)questDone();
- panel('🍞 الخباز',[['خبز حار (عندك '+(S.bread||0)+')',[['اشتري '+fmt(6),()=>{if(pay(6)){S.bread=(S.bread||0)+1;food()}}]]],['ساعد بالتنور',[['اشتغل',()=>{closeUI();work('عجن وخبز',6,()=>{S.gold+=18;SFX.coin();say('الخباز نطاك 18 وخبزة');S.bread=(S.bread||0)+1})}]],'أجرة 18']])}
-function clothier(){panel('🧵 البزاز',[['دثار مبطّن',[[S.owned.includes('padded')?'البسه':'اشتري '+fmt(250),()=>{if(!S.owned.includes('padded')){if(!pay(250))return;S.owned.push('padded')}S.armor='padded';syncMe();clothier()},S.armor==='padded']]],['ملابسك العتيگة',[['البسها',()=>{S.armor='rags';syncMe();clothier()},S.armor==='rags']]]])}
+ panel('🍞 الخباز',[['خبز حار (عندك '+(S.bread||0)+')',[['اشتري '+fmt(14),()=>{if(pay(14)){S.bread=(S.bread||0)+1;food()}}]]],['ساعد بالتنور',[['اعجن',()=>{closeUI();startJob('bake')}]],'أجرة على كل عجنة، وكل 6 عجنات خبزة']])}
+function clothier(){panel('🧵 البزاز',[['دثار مبطّن',[[S.owned.includes('padded')?'البسه':'اشتري '+fmt(900),()=>{if(!S.owned.includes('padded')){if(!pay(900))return;S.owned.push('padded')}S.armor='padded';syncMe();clothier()},S.armor==='padded']]],['ملابسك العتيگة',[['البسها',()=>{S.armor='rags';syncMe();clothier()},S.armor==='rags']]]])}
 
 // ===== الشغل =====
 let job=null,near=null;
 function work(label,secs,done){job={label,secs,t:0,done,x:me.x,z:me.z};say(label+'...')}
-function gather(kind){if(bagCount()>=BAGMAX())return say('الخرج مليان، روح بيع');if(me.horse)return say('انزل من الحصان');
- const[k,label,secs,n]={chop:['wood','🪓 دا تگطع',3.5,1],harvest:['wheat','🌾 دا تحصد',3,2],mine:['ore','⛏️ دا تكسر',5,1],well:['water','🫗 دا تعبّي',2,1]}[kind];work(label,secs,()=>{bag(k,n);say('+'+n+' '+GOODS[k].n)})}
 function throne(c){const own=ownerOfCastle(c.id),guards=everyone().some(u=>u.side==='guard'&&alive(u)&&dist(u,c)<40);
  if(own?.side===pid)return panel('🏯 '+c.n+' (قلعتك)',[['دخلها اليومي',[],fmt(c.guards*22)],...troopRows(['spear','archer','sword'])]);
  if(own)return say('القلعة بيد '+(own.name||'لاعب ثاني')+(S.war?'':' · فعّل المبارزة P حتى تاخذها'))||(S.war&&others.get(own.side)?.war&&work('🚩 دا ترفع رايتك',8,()=>claim(c)));
  if(guards)return say('اقضي على حرس القلعة أول');work('🚩 دا ترفع رايتك',5,()=>claim(c))}
 function claim(c){S.castles[c.id]=Date.now();S.renown+=60;say('🏯 '+c.n+' صارت إلك!');netSend({k:'say',t:S.name+' احتل '+c.n});save()}
-const SPOTFN={market:s=>market(s.city),smith:()=>smith(),stable:()=>stable(),tavern:()=>tavern(),lord:s=>lord(s.city),elder:s=>elder(s.village),food:()=>food(),clothier:()=>clothier(),throne:s=>throne(s.castle),chop:()=>gather('chop'),harvest:()=>gather('harvest'),mine:()=>gather('mine'),well:()=>gather('well')};
+const SPOTFN={market:s=>market(s.city),smith:()=>smith(),stable:()=>stable(),tavern:()=>tavern(),lord:s=>lord(s.city),elder:s=>elder(s.village),food:()=>food(),clothier:()=>clothier(),throne:s=>throne(s.castle),chop:()=>startJob('chop'),harvest:()=>startJob('harvest'),mine:()=>startJob('mine'),well:()=>startJob('well'),fish:()=>startJob('fish'),dates:()=>startJob('dates'),brick:()=>startJob('brick'),porter:()=>startPorter()};
 function interact(){audio();if(uiOpen())return closeUI();if(near&&alive(me)){if(me.horse&&!['stable','throne'].includes(near.kind))toggleHorse();SPOTFN[near.kind](near);save()}}
 function toggleHorse(){if(!S.horse)return say('ما عندك حصان، اشتريه من الاسطبل بالمدينة');me.horse=me.horse?null:S.horse;job=null;view_(me)}
 
 // ===== إعادة حق المقاتل =====
-function reward(t){const gold=t.side==='guard'?rand(45,110)|0:t.side==='bandit'?rand(14,45)|0:0,ren=t.side==='guard'?4:t.side==='bandit'?2:5;S.gold+=gold;S.renown+=ren;if(gold){SFX.coin();say('⚔️ +'+gold+' دينار · +'+ren+' سمعة')}
+function reward(t){const gold=t.side==='guard'?rand(30,70)|0:t.side==='bandit'?rand(6,20)|0:0,ren=t.side==='guard'?4:t.side==='bandit'?2:5;S.gold+=gold;S.renown+=ren;if(gold){SFX.coin();say('⚔️ +'+gold+' دينار · +'+ren+' سمعة')}
  if(S.quest?.type==='kill'&&t.side==='bandit'&&++S.quest.got>=S.quest.need)questDone();for(const r of S.troops)if(Math.random()<.25)r.xp++;save()}
-function onMyDeath(){job=null;me.horse=null;closeUI();const lost=Math.floor(S.gold*.1);S.gold-=lost;say('💀 انصبت! خسرت '+lost+' دينار');
- setTimeout(()=>{const c=CITIES.reduce((a,b)=>dist(a,me)<dist(b,me)?a:b);me.x=c.x+2;me.z=c.z+10;me.hp=me.max*.6;me.dead=0;for(const u of local.values())if(u.side===pid){u.x=me.x+rand(-3,3);u.z=me.z+rand(1,5)}say('صحيت في '+c.n)},4500)}
 function newDay(){S.day++;let inc=0;for(const c of CASTLES)if(S.castles[c.id])inc+=c.guards*22;if(S.faction!=null)inc+=25+tier()*25;let wage=0,gone=0;
  for(let i=S.troops.length-1;i>=0;i--){const w=TROOPS[S.troops[i].t].wage;if(S.gold+inc-wage>=w)wage+=w;else{S.troops.splice(i,1);gone++}}
- S.gold+=inc-wage;say('☀️ يوم '+S.day+(inc?' · دخل '+inc:'')+(wage?' · أجور '+wage:''));if(gone)say(gone+' من جنودك تركوك، ماكو أجرة');for(const k in glut)glut[k]*=.5;syncTroops();save()}
+ const feed=(S.stable?.length||0)*12+Object.values(S.pack||{}).reduce((a,b)=>a+b,0)*16;wage+=feed;S.gold=Math.max(0,S.gold+inc-wage);say('☀️ يوم '+S.day+(inc?' · دخل '+inc:'')+(wage?' · أجور وعلف '+wage:''));if(gone)say(gone+' من جنودك تركوك، ماكو أجرة');for(const k in glut)glut[k]*=.65;syncTroops();save()}
 
 // ===== التحكم =====
 const keys={};let yaw=Math.PI,pitch=.12,mouseDir='R',mdx=0,mdy=0,bowMode=false,drawT=-1,blocking=false,lastAim=0,combo=0,combatT=0,rollCd=0,locked=null;
@@ -80,9 +72,9 @@ function lockTarget(range){let best=null,bs=1e9;for(const t of everyone()){if(t=
 function startAtk(){const reach=(WEAPONS[me.weapon]?.reach||1.5)+(me.horse?.8:0);locked=lockTarget(reach+2.4);me.h=locked?Math.atan2(locked.x-me.x,locked.z-me.z):yaw;
  const dir=performance.now()-lastAim<450?mouseDir:me.weapon==='spear'?'D':['R','L','U'][combo++%3];me.atk={dir,p:'w',t:0};me.block=null;combatT=3;
  if(locked&&!me.horse){const d=dist(me,locked)-reach*.75;if(d>.1){const v=Math.min(9,d/.18);vel.x=Math.sin(me.h)*v;vel.z=Math.cos(me.h)*v}}}
-function press(){if(!canAct()||me.roll>0)return;job=null;if(bowMode){if(S.arrows>0)drawT=0;else say('خلصت السهام');return}if(!me.atk)startAtk();else if(me.atk.p==='s')me.next=true}
+function press(){if(!canAct()||me.roll>0)return;if(job)endJob();if(porter)return say('إيدك مشغولة بالصندوق');if(bowMode){if(S.arrows>0)drawT=0;else say('خلصت السهام');return}if(!me.atk)startAtk();else if(me.atk.p==='s')me.next=true}
 function dodge(){if(!canAct()||me.horse||me.roll>0||rollCd>0)return;let f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-touch.my,r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+touch.mx;if(Math.hypot(f,r)<.2)f=-1;const l=Math.hypot(f,r),dx=(Math.sin(yaw)*f-Math.cos(yaw)*r)/l,dz=(Math.cos(yaw)*f+Math.sin(yaw)*r)/l;
- me.roll=.38;rollCd=.8;me.atk=null;vel.x=dx*10;vel.z=dz*10;combatT=3;burst(me.x,HT(me.x,me.z)+.1,me.z,'dust',10);SFX.swing(.6)}
+ if(job)endJob();me.roll=.38;rollCd=.8;me.atk=null;vel.x=dx*10;vel.z=dz*10;combatT=3;burst(me.x,HT(me.x,me.z)+.1,me.z,'dust',10);SFX.swing(.6)}
 function release(){if(drawT>=0){if(drawT>.55&&S.arrows>0){S.arrows--;const v=38,cp=Math.cos(pitch-.06),eye=me.horse?2.35:1.55,err=drawT>2.5?.03:0;shoot(me.x+Math.sin(yaw)*.5,eye,me.z+Math.cos(yaw)*.5,Math.sin(yaw+rand(-err,err))*cp*v,-Math.sin(pitch-.09)*v,Math.cos(yaw)*cp*v,pid,28)}drawT=-1}else if(me.atk?.p==='w')me.atk.release=1}
 addEventListener('mousedown',e=>{if(!started||e.target!==R.domElement)return;audio();if(uiOpen())return;if(!document.pointerLockElement)R.domElement.requestPointerLock?.()?.catch?.(()=>{});if(e.button===0)press();if(e.button===2&&!bowMode){blocking=true;me.atk=null;me.next=false;combatT=3}});
 addEventListener('mouseup',e=>{if(e.button===0)release();if(e.button===2)blocking=false});
@@ -90,6 +82,7 @@ addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousemove',e=>{if(!started||uiOpen()||mobile||!(document.pointerLockElement||e.buttons))return;const dx=e.movementX||0,dy=e.movementY||0;aimMouse(dx,dy);yaw-=dx*.0026;pitch=clamp(pitch+dy*.0021*slow,-.55,.9);if(me.atk?.p==='w'&&!me.atk.release)me.atk.dir=mouseDir});
 addEventListener('keydown',e=>{if(!started||e.target.tagName==='INPUT')return;keys[e.code]=true;if(e.repeat)return;
  if(e.code==='Space'){e.preventDefault();dodge()}if(e.code==='KeyE')interact();if(e.code==='KeyH'&&canAct())toggleHorse();if(e.code==='KeyM'){if($('map').style.display==='block')closeUI();else openMap()}if(e.code==='KeyI'){if(uiOpen())closeUI();else inventory()}if(e.code==='Escape')closeUI();
+ if(e.code==='KeyJ'){if(uiOpen())closeUI();else skillsPanel()}
  if(e.code==='KeyQ'&&canAct()){if(!S.bow)return say('ما عندك قوس، اشتريه من الحداد');bowMode=!bowMode;me.atk=null;me.useBow=bowMode;view_(me);say(bowMode?'🏹 القوس':'⚔️ السلاح')}
  if(e.code==='KeyZ')setOrder('follow');if(e.code==='KeyX')setOrder('hold');if(e.code==='KeyC')setOrder('charge');if(e.code==='KeyP'){S.war=!S.war;say(S.war?'⚔️ وضع المبارزة شغّال (بينك وبين اللي مفعّله)':'🕊️ وضع السلم');save()}
  if(e.code==='KeyT'||e.code==='Enter'){e.preventDefault();openChat()}});
@@ -97,7 +90,7 @@ addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{for
 function setOrder(o){order=o;for(const u of local.values())if(u.side===pid){u.hx=u.x;u.hz=u.z;u.target=null;u.scan=0}say({follow:'🚶 الجنود: وراي!',hold:'✋ الجنود: اثبتوا!',charge:'⚔️ الجنود: هجوووم!'}[o])}
 function openChat(){document.exitPointerLock?.();for(const k in keys)keys[k]=false;const i=$('chatin');i.style.display='block';i.focus()}
 function chatLine(t){const d=document.createElement('div');d.textContent=t;$('chatlog').append(d);while($('chatlog').children.length>6)$('chatlog').firstChild.remove();setTimeout(()=>d.remove(),20000)}
-$('chatin').addEventListener('keydown',e=>{if(e.key==='Enter'){const v=e.target.value.trim();if(v){const t=S.name+': '+v;chatLine(t);netSend({k:'say',t})}}if(e.key==='Enter'||e.key==='Escape'){e.target.value='';e.target.style.display='none';e.target.blur()}e.stopPropagation()});
+$('chatin').addEventListener('keydown',e=>{if(e.key==='Enter'){const v=e.target.value.trim();if(v&&window.MUTED>Date.now())say('🔇 إنت ميوت');else if(v){const t=S.name+': '+v;chatLine(t);netSend({k:'say',t})}}if(e.key==='Enter'||e.key==='Escape'){e.target.value='';e.target.style.display='none';e.target.blur()}e.stopPropagation()});
 // لمس الموبايل
 const touch={mx:0,my:0,id:null,look:null,lx:0,ly:0};
 {const st=$('stick'),kn=$('knob');const mv=t=>{const r=st.getBoundingClientRect();let x=(t.clientX-r.left-65)/45,y=(t.clientY-r.top-65)/45;const d=Math.hypot(x,y);if(d>1){x/=d;y/=d}touch.mx=x;touch.my=y;kn.style.transform=`translate(${x*40}px,${y*40}px)`};
@@ -106,7 +99,7 @@ const touch={mx:0,my:0,id:null,look:null,lx:0,ly:0};
  const hold=(id,down,up)=>{$(id).addEventListener('touchstart',e=>{e.preventDefault();audio();down()});$(id).addEventListener('touchend',e=>{e.preventDefault();up?.()})};
  hold('tE',interact);hold('tH',()=>canAct()&&toggleHorse());hold('tA',press,release);
  hold('tB',()=>{blocking=true;me.atk=null;me.next=false},()=>blocking=false);hold('tD',dodge)}
-for(const[t,f]of[['🎒',()=>inventory()],['🗺️',()=>openMap()],['⚔️ الجيش',()=>army()],['💬',openChat],['🏹/⚔️',()=>dispatchEvent(new KeyboardEvent('keydown',{code:'KeyQ'}))],['وراي',()=>setOrder('follow')],['اثبتوا',()=>setOrder('hold')],['هجوم',()=>setOrder('charge')]]){const b=document.createElement('button');b.textContent=t;b.onclick=()=>{audio();f()};$('tools').append(b)}
+for(const[t,f]of[['🧰',()=>skillsPanel()],['🎒',()=>inventory()],['🗺️',()=>openMap()],['⚔️ الجيش',()=>army()],['💬',openChat],['🏹/⚔️',()=>dispatchEvent(new KeyboardEvent('keydown',{code:'KeyQ'}))],['وراي',()=>setOrder('follow')],['اثبتوا',()=>setOrder('hold')],['هجوم',()=>setOrder('charge')]]){const b=document.createElement('button');b.textContent=t;b.onclick=()=>{audio();f()};$('tools').append(b)}
 
 // ===== الخريطة =====
 let waypoint=null;
@@ -144,9 +137,9 @@ function movePlayer(dt){let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.Arr
  let want=me.h;if(me.atk&&locked&&alive(locked))want=Math.atan2(locked.x-me.x,locked.z-me.z);else if(combatT>0||me.horse)want=yaw;else if(l>=.15)want=Math.atan2(Math.sin(yaw)*f-Math.cos(yaw)*r,Math.cos(yaw)*f+Math.sin(yaw)*r);
  me.h+=angle(want-me.h)*Math.min(1,dt*(me.atk?20:12));
  if(l<.15){const k=Math.min(1,dt*(me.horse?3:13));vel.x-=vel.x*k;vel.z-=vel.z*k;glide(dt);return}
- f/=Math.max(1,l);r/=Math.max(1,l);job=null;
- const run=keys.ShiftLeft||keys.ShiftRight||Math.hypot(touch.mx,touch.my)>.96;
- let sp=me.horse?HORSES[me.horse].sp*(run?1:.5):run?7:4;if(me.block||me.atk||drawT>=0)sp*=me.horse?.85:.45;if(S.food<=0)sp*=.8;if(f<0&&combatT>0)sp*=.75;
+ f/=Math.max(1,l);r/=Math.max(1,l);if(job)endJob();
+ const run=!porter&&(keys.ShiftLeft||keys.ShiftRight||Math.hypot(touch.mx,touch.my)>.96);
+ let sp=me.horse?HORSES[me.horse].sp*(run?1:.5):run?7:porter?3:4;if(window.FAST)sp*=2.5;if(me.block||me.atk||drawT>=0)sp*=me.horse?.85:.45;if(S.food<=0)sp*=.8;if(f<0&&combatT>0)sp*=.75;
  const dx=Math.sin(yaw)*f-Math.cos(yaw)*r,dz=Math.cos(yaw)*f+Math.sin(yaw)*r;const k=Math.min(1,dt*(me.horse?2.6:me.atk?5:12));vel.x+=(dx*sp-vel.x)*k;vel.z+=(dz*sp-vel.z)*k;
  glide(dt);if(me.horse){me.moveH=Math.atan2(dx,dz);if(f<0&&Math.abs(r)<.2)me.moveH=yaw}}
 const vel={x:0,z:0};function glide(dt){const ox=me.x,oz=me.z;me.x+=vel.x*dt;me.z+=vel.z*dt;collide(me,me.horse?.75:.4);me.speed=Math.hypot(me.x-ox,me.z-oz)/Math.max(dt,.001);if(me.speed<.25)me.speed=0}
@@ -161,7 +154,8 @@ function drawUnit(u,dt){const far=dist(u,me)>120;if(far){if(u.c){dropView(u)}ret
  // اتجاه المشي بالنسبة للجسم
  const vx=u.x-(u.px??u.x),vz=u.z-(u.pz??u.z),vl=Math.hypot(vx,vz);u.px=u.x;u.pz=u.z;if(vl>.004){const h=c.g.rotation.y;u.mvF=(vx*Math.sin(h)+vz*Math.cos(h))/vl;u.mvS=(vx*Math.cos(h)-vz*Math.sin(h))/vl}
  if(u.flinch>0)u.flinch-=dt;if(u!==me)bar(u,dt);
- animate(c,dt,{fwd:u.mvF,side:u.mvS,flinch:u.flinch,roll:u.roll,speed:u.horse?0:u.speed,ride:u.horse?Math.max(.1,u.speed):0,atk:u.atk,block:u.block,dead:!!u.dead,aim:u===me?drawT>=0:u.aim>0,work:u===me&&job&&job.t>0});
+ const deadT=stepFallen(u);if(u.dead&&u.camp!=null&&deadT>21)c.g.position.y-=(deadT-21)*.25;
+ animate(c,dt,{deadT,fall:u.fall,fwd:u.mvF,side:u.mvS,flinch:u.flinch,roll:u.roll,speed:u.horse?0:u.speed,ride:u.horse?Math.max(.1,u.speed):0,atk:u.atk,block:u.block,dead:!!u.dead,aim:u===me?drawT>=0:u.aim>0,work:u===me&&job?job.type||'raise':null,wp:u===me&&job?job.t/job.secs:0,carry:u===me&&!!porter});
  if(u.tag){u.tag.visible=alive(u)&&(u.kind==='player'||dist(u,me)<18);u.tag.position.y=u.horse?2.1:2.15}}
 let camK=1,camY=null,fov=65;
 function camera(dt=.016){const ride=!!me.horse,aim=bowMode&&drawT>=0,d=ride?5.8:aim?2:4,hy=ride?2.65:1.8,cp=Math.cos(pitch),side=aim?.6:.5,rx=-Math.cos(yaw)*side,rz=Math.sin(yaw)*side,gy=HT(me.x,me.z);
@@ -171,7 +165,7 @@ function camera(dt=.016){const ride=!!me.horse,aim=bowMode&&drawT>=0,d=ride?5.8:
  const x=me.x+rx-Math.sin(yaw)*cp*d*camK,z=me.z+rz-Math.cos(yaw)*cp*d*camK,sk=shake*shake*.22;
  cam.position.set(x+rand(-sk,sk),Math.max(HT(x,z)+.35,camY+hy+Math.sin(pitch)*d*camK)+rand(-sk,sk),z+rand(-sk,sk));cam.lookAt(me.x+rx+Math.sin(yaw)*cp*6,camY+hy-.15-Math.sin(pitch)*6,me.z+rz+Math.cos(yaw)*cp*6);
  const want=aim?52:me.speed>(ride?8:4.5)?74:65;fov+=(want-fov)*Math.min(1,dt*5);if(Math.abs(cam.fov-fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}}
-function hud(){const q=S.quest;$('hud').innerHTML=`<div>💰 <b>${fmt(S.gold)}</b></div><div class="bar"><i style="width:${me.hp/me.max*100}%;background:#d8434b"></i></div><div class="bar"><i style="width:${S.food}%;background:#e0a526"></i></div><div>⭐ ${TIERS[tier()]} · ${Math.floor(S.renown)}</div><div>⚔️ الجيش ${S.troops.length}/${limit()} · 📅 يوم ${S.day}</div>${bowMode?'<div>🏹 '+S.arrows+' سهم</div>':''}`;
+function hud(){const q=S.quest;$('hud').innerHTML=`<span title="الفلوس">💰 <b>${fmt(S.gold)}</b></span><span title="الصحة">❤️<i class="bar"><i style="width:${me.hp/me.max*100}%;background:#d8434b"></i></i></span><span title="الأكل">🍞<i class="bar"><i style="width:${S.food}%;background:#e0a526"></i></i></span><span>⭐ ${TIERS[tier()]} ${Math.floor(S.renown)}</span><span>👥 ${S.troops.length}/${limit()}</span><span>⚖️ ${bagCount()}/${BAGMAX()}</span><span>📅 ${S.day}</span>${bowMode?'<span>🏹 '+S.arrows+'</span>':''}`;
  $('place').textContent=placeName(me.x,me.z);
  let task=q?'📜 '+q.text+(q.type==='kill'?' ('+q.got+'/'+q.need+')':''):S.gold<60&&S.weapon==='fist'?'🎯 اشتغل: اگطع حطب (الغابة) أو احصد (القرى) وبيع بالسوق':S.weapon==='fist'?'🎯 اشتري سلاح من الحداد':!S.troops.length?'🎯 جنّد رجال من مختار القرية أو الخان':!Object.keys(S.castles).length?'🎯 قوّي جيشك وخذ قلعة 🏯':'🎯 وسّع ملكك';
  if(waypoint){const d=dist(waypoint,me),a=angle(Math.atan2(waypoint.x-me.x,waypoint.z-me.z)-yaw);task+=' · 📍 '+(Math.abs(a)<.4?'⬆️':Math.abs(a)>2.6?'⬇️':a>0?'⬅️':'➡️')+' '+Math.round(d)+'م';if(d<8)waypoint=null}$('task').textContent=task}
@@ -186,7 +180,7 @@ let pT=0,pN=0,lowQ=0;function perf(dt){if(!started||document.hidden||lowQ>1)retu
 function tick(dt){
  if(started){movePlayer(dt);
   if(me.atk){stepAtk(me,dt)}if(drawT>=0){drawT+=dt;if(!canAct()||!bowMode)drawT=-1}
-  if(job){if(!alive(me)||uiOpen()&&false)job=null;else{job.t+=dt;if(Math.floor(job.t*1.6)!==job.beat){job.beat=Math.floor(job.t*1.6);SFX.work()}if(job.t>=job.secs){const d=job.done;job=null;d();save()}}}
+  stepJob(dt);stepPorter();stepDeath(dt);
   syncTroops();if(isAuthority)world(dt);else for(const[id,u]of local)if(u.side!==pid){dropView(u);local.delete(id)}
   for(const u of local.values())if(dist(u,me)<150||u.side===pid)think(u,dt);
   stepArrows(dt);if(alive(me)){S.hp=me.hp;if(me.hp<me.max&&S.food>20&&!everyone().some(u=>alive(u)&&hostile(u,me)&&dist(u,me)<15))me.hp=Math.min(me.max,me.hp+dt*1.5)}
@@ -199,12 +193,13 @@ function tick(dt){
   const threat=everyone().find(u=>u!==me&&u.atk?.p==='w'&&hostile(u,me)&&dist(u,me)<4&&Math.abs(angle(Math.atan2(me.x-u.x,me.z-u.z)-u.h))<1);
   for(const e of $('dir').children){const d=e.dataset.d,p={U:[0,-70],D:[0,70],L:[-70,0],R:[70,0]}[d];e.style.left=p[0]+'px';e.style.top=p[1]+'px';e.style.opacity=threat&&need(threat.atk.dir)===d?1:(me.atk&&me.atk.dir===d||me.block===d)?.55:0;e.style.filter=threat&&need(threat.atk.dir)===d?'hue-rotate(-40deg) saturate(3) scale(1.3)':''}
   if((hudT-=dt)<0){hudT=.15;hud();if($('map').style.display==='block')drawMap()}
-  drawUnit(me,dt);for(const u of local.values())drawUnit(u,dt);for(const u of remote.values())drawUnit(u,dt);civilians(dt);camera(dt);stepBits(dt);stepTrails(dt);compass()}
- else{const t=performance.now()/22000+.6;cam.position.set(Math.sin(t)*82,19,Math.cos(t)*82);cam.lookAt(0,5,0);civilians(0)}
+  drawUnit(me,dt);for(const u of local.values())drawUnit(u,dt);for(const u of remote.values())drawUnit(u,dt);civilians(dt);if(dying)deathCam();else camera(dt);stepBits(dt);stepTrails(dt);compass()}
+ else if(window.CINE)window.CINE(dt);
+ else{const t=performance.now()/22000+.6;cam.position.set(Math.sin(t)*82,19,Math.cos(t)*82);cam.lookAt(0,5,0);civilians(dt)}
  ringM.visible=!!(started&&near&&near.r<4);if(ringM.visible)ringM.position.set(near.x,HT(near.x,near.z)+.1,near.z);
  if(flags.all){const t=performance.now()/1000;for(const f of flags.all){const p=f.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)/2.2;p.setZ(i,Math.sin(x*7-t*5)*.16*x)}p.needsUpdate=true}}
  for(const c of CASTLES){const o=ownerOfCastle(c.id);for(const f of flags[c.id])f.material.color.copy(lin(!o?0x26221f:o.side===pid?0xd8a021:0x2b6bd0))}
- const fx=started?me.x:0,fz=started?me.z:0,fy=HT(fx,fz);sun.position.set(fx+45,fy+48,fz+28);sun.target.position.set(fx,fy,fz);
+ const fx=started?me.x:window.cineFocus?.x??0,fz=started?me.z:window.cineFocus?.z??0,fy=HT(fx,fz);sun.position.set(fx+45,fy+48,fz+28);sun.target.position.set(fx,fy,fz);
  const night=(Math.cos((dayT/360)*Math.PI*2+Math.PI)+1)/2;const k=started?clamp((night-.62)*2.6,0,1):0; // الليل
  sun.intensity=2-k*1.7;hemi.intensity=.35-k*.12;R.toneMappingExposure=1-k*.45;scene.fog.color.set(0xaebfcb).lerp(NIGHT,k);scene.background.copy(scene.fog.color);skyMat.color.setScalar(1-k*.85);skyDome.position.copy(cam.position);
  grassField.update(cam.position.x,cam.position.z);waterN.offset.x=performance.now()/90000%1;waterN.offset.y=performance.now()/60000%1;

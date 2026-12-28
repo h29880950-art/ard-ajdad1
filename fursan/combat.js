@@ -8,14 +8,15 @@ const need=d=>d==='L'?'R':d==='R'?'L':d;
 const local=new Map(),remote=new Map(),others=new Map(); // وحداتي، وحدات الباقين، اللاعبين
 let uidN=0,isAuthority=true,netSend=()=>{};
 const newAtk=()=>null;
-function lookFor(u){const heads=['m07','m05','m10'],m=heads[u.seed%3],of=(o,m_=m)=>({m:m_,outfit:o});
+const LOOKS=[{n:'فلاح',m:'m07',outfit:'peasant'},{n:'كاسب',m:'m07',outfit:'peasant2'},{n:'صيّاد بالجلد',m:'m05',outfit:'leather'},{n:'مقاتل مبطّن',m:'m10',outfit:'gambeson'},{n:'محارب بالزرد',m:'m07',outfit:'mail'},{n:'فارس',m:'m05',outfit:'lamellar'},{n:'گاطع طريق',m:'m09',outfit:'bandit'},{n:'امرأة بثوب نيلي',m:'f06',female:true,tint:0x5a6a9a},{n:'امرأة بثوب خمري',m:'f06',female:true,tint:0x9a4a4a},{n:'امرأة بثوب زيتوني',m:'f06',female:true,tint:0x8a9a60}];
+function lookFor(u){if(u.look!=null&&LOOKS[u.look])return LOOKS[u.look];const heads=['m07','m05','m10'],m=heads[u.seed%3],of=(o,m_=m)=>({m:m_,outfit:o});
  if(u.side==='bandit')return of(u.seed%2?'bandit':'leather',u.seed%2?'m09':'m05');
  if(u.side==='guard')return of(u.armor==='lamellar'?'lamellar':'mail',u.armor==='lamellar'?'m05':'m07');
  const by={rags:u.seed%2?'peasant':'peasant2',padded:'gambeson',mail:'mail',lamellar:'lamellar'};
  const o=u.kind==='peasant'?(u.seed%2?'peasant':'leather'):by[u.armor]||'peasant';
  return of(o,o==='peasant'||o==='peasant2'||o==='mail'?'m07':o==='gambeson'?'m10':'m05')}
 const teamColor=u=>u.side==='bandit'?0x2a2420:u.side==='guard'?0x6b1f4a:FACTIONS[u.faction]?.c??0x8a2a22;
-function gearOf(u){return{weapon:u.useBow?'fist':u.weapon,armor:u.armor,shield:!!u.shield&&!u.useBow,bow:!!u.useBow,team:teamColor(u),hat:u.side==='guard'||u.kind==='archer'&&u.side!=='bandit',hood:u.side==='bandit',cape:u.kind==='player'&&!!u.armor&&u.armor!=='rags'}}
+function gearOf(u){const tool=u===me?(porter?'crate':job?.tool):null,busy=!!u.dead||u===me&&(porter||job?.type);return{tool,weapon:u.useBow||busy?'fist':u.weapon,armor:u.armor,shield:!!u.shield&&!u.useBow&&!busy,bow:!!u.useBow,team:teamColor(u),hat:u.side==='guard'||u.kind==='archer'&&u.side!=='bandit',hood:u.side==='bandit',cape:u.kind==='player'&&!!u.armor&&u.armor!=='rags'}}
 function view_(u){if(!u.c){u.c=makeChar(lookFor(u));u.c.g.position.set(u.x,HT(u.x,u.z),u.z)}equip(u.c,gearOf(u));
  if(u.horse&&!u.mount)u.mount=makeHorse(u.horse);if(!u.horse&&u.mount){scene.remove(u.mount.g);u.mount=null}
  if(u.name&&!u.tag){u.tag=sign(u.name,0,2.5,0,.55,u.side===pid?'#9fffb0':'#ffe9b0');scene.remove(u.tag);u.c.g.add(u.tag)}}
@@ -24,7 +25,7 @@ function newUnit(o){const u={id:o.id||pid+'-'+(++uidN),x:0,z:0,h:0,hp:80,max:80,
 
 // ===== اللاعب =====
 const me=newUnit({id:pid,side:pid,kind:'player'});
-function syncMe(){me.name_=S.name;me.weapon=S.weapon;me.armor=S.armor;me.shield=S.shield&&!['spear','fist'].includes(S.weapon)||S.shield&&S.weapon==='spear';me.faction=S.faction;me.max=100+Math.min(100,Math.floor(S.renown/10));me.war=S.war;
+function syncMe(){me.name_=S.name;me.look=S.look;me.weapon=S.weapon;me.armor=S.armor;me.shield=S.shield&&!['spear','fist'].includes(S.weapon)||S.shield&&S.weapon==='spear';me.faction=S.faction;me.max=100+Math.min(100,Math.floor(S.renown/10));me.war=S.war;
  const look=JSON.stringify(lookFor(me));if(me.lookKey!==look){dropView(me);me.lookKey=look}view_(me)}
 const hostile=(a,b)=>a.side===b.side?false:a.side==='bandit'||b.side==='bandit'||a.side==='guard'||b.side==='guard'?true:!!(S.war&&warOf(a)&&warOf(b));
 const warOf=u=>u.side===pid?S.war:!!others.get(u.side)?.war;
@@ -38,12 +39,12 @@ function stepBits(dt){shake=Math.max(0,shake-dt*2.6);for(let i=bits.length-1;i>=
 // ===== الضرر =====
 function damage(t,dmg,dir,from){if(t.owner){netSend({k:'hit',to:t.owner,uid:t.id,dmg,dir,from:{x:from.x,z:from.z,side:from.side}});return}receive(t,dmg,dir,from)}
 const near01=u=>Math.max(0,1-dist(u,me)/45);
-function receive(t,dmg,dir,from){if(!alive(t))return;if(t.roll>0)return;const ang=Math.abs(angle(Math.atan2(from.x-t.x,from.z-t.z)-t.h));
+function receive(t,dmg,dir,from){if(!alive(t))return;if(t===me&&window.GOD)return;if(t===me&&job)endJob();if(t.roll>0)return;const ang=Math.abs(angle(Math.atan2(from.x-t.x,from.z-t.z)-t.h));
  if(t.block&&ang<1.5&&(dir==='A'?t.shield:t.shield||t.block===need(dir))){SFX.clang(near01(t));if(near01(t)>.3){const k=.45;burst(t.x+(from.x-t.x)*k,HT(t.x,t.z)+1.35,t.z+(from.z-t.z)*k,'spark',14)}if(t===me||from.side===pid)shake=Math.max(shake,.35);knock(t,from,.18);return}
  dmg*=1-(ARMORS[t.armor]?.red||0);t.hp-=dmg;t.hurtBy=from.side;SFX.hit(near01(t));if(near01(t)>.2)burst(t.x,HT(t.x,t.z)+1.25,t.z,'blood',7);knock(t,from,dmg>25?.45:.25);t.flinch=.25;t.barT=4;if(from.side===pid&&dir!=='A')hitStop=.075;if(t===me)shake=Math.max(shake,.55);else if(from.side===pid)shake=Math.max(shake,.25);
  if(t===me){$('hurt').style.opacity=1;setTimeout(()=>$('hurt').style.opacity=0,220)}
  if(t.atk&&t.atk.p==='w'&&dmg>12&&!(t===me&&t.atk.hold>.2))t.atk=null;
- if(t.hp<=0){t.hp=0;t.dead=performance.now();t.atk=t.block=null;if(from.side===pid)reward(t);else if(from.side!=='bandit'&&from.side!=='guard')netSend({k:'kill',to:from.side,side:t.side,kind:t.kind});
+ if(t.hp<=0){t.hp=0;t.dead=performance.now();t.fall=Math.abs(angle(Math.atan2(from.x-t.x,from.z-t.z)-t.h))<1.7?-1:1;t.atk=t.block=null;if(from.side===pid)reward(t);else if(from.side!=='bandit'&&from.side!=='guard')netSend({k:'kill',to:from.side,side:t.side,kind:t.kind});
   if(t===me)onMyDeath();else if(t.side===pid){const i=S.troops.indexOf(t.rec);if(i>=0)S.troops.splice(i,1);say('☠️ مات من جنودك '+TROOPS[t.kind].n);save()}}}
 const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function knock(t,from,d){const l=Math.hypot(t.x-from.x,t.z-from.z)||1;t.x+=(t.x-from.x)/l*d;t.z+=(t.z-from.z)/l*d;collide(t,.38)}
@@ -98,7 +99,7 @@ function think(u,dt){if(!alive(u))return;u.cd-=dt;u.scan=(u.scan||0)-dt;
 // ===== جنودي =====
 function syncTroops(){const have=new Set([...local.values()].filter(u=>u.side===pid).map(u=>u.rec));let i=0;
  for(const rec of S.troops){if(!have.has(rec)){const T=TROOPS[rec.t],u=newUnit({side:pid,kind:rec.t,weapon:T.weapon,armor:T.armor,shield:T.shield,bow:T.bow,skill:T.skill,hp:T.hp,horse:T.horse,rec,faction:S.faction,x:me.x-2+i%4,z:me.z+2+(i/4|0)});u.hx=u.x;u.hz=u.z;local.set(u.id,u)}i++}
- let k=0;for(const u of local.values())if(u.side===pid){if(!S.troops.includes(u.rec)){dropView(u);local.delete(u.id)}else{u.slot=k++;u.faction=S.faction}}}
+ let k=0;for(const u of local.values())if(u.side===pid){if(!S.troops.includes(u.rec)){if(!u.dead||performance.now()-u.dead>20000){dropView(u);local.delete(u.id)}}else{u.slot=k++;u.faction=S.faction}}}
 // ===== العالم (قطاع الطرق وحراس القلاع) يديره المضيف =====
 const campT=CAMPS.map(()=>0),castleT={};
 const playersPos=()=>[me,...[...remote.values()].filter(u=>u.kind==='player')];

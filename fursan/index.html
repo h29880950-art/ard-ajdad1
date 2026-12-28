@@ -60,22 +60,64 @@ button:hover{background:linear-gradient(#6a5230,#3a2c1a)}button:disabled{opacity
 #tbtn button{height:58px;font-size:22px;border-radius:50%}
 .touch #hud{bottom:auto;top:6px;left:6px;width:160px;font-size:11px}.touch #task{font-size:11px;max-width:180px}.touch #compass{width:40vw}.touch #chat{bottom:190px}
 #start{background:linear-gradient(#0000,#000a)!important;justify-content:flex-start!important;padding:0 6vw}
+
+#hud{width:auto!important;display:flex;gap:16px;align-items:center;white-space:nowrap;left:50%;transform:translateX(-50%);bottom:6px!important;padding:6px 18px!important;background:linear-gradient(#2a2216f2,#120e09f2)!important;border:1px solid #a98c52!important;box-shadow:inset 0 0 0 2px #0008,0 4px 18px #000a}
+#hud .bar{display:inline-block;width:70px;vertical-align:middle;margin:0 5px}
+#prompt{bottom:66px}#prog{bottom:118px}#chat{bottom:70px}#keys{display:none}#net{bottom:44px}
+#panel{position:fixed;top:0;bottom:0;right:0;left:auto;width:min(520px,100vw);inset:0 0 0 auto;padding:0;display:none;flex-direction:column;overflow:hidden;z-index:5;border-width:0 0 0 3px;border-color:#a98c52;background:linear-gradient(#231c12fa,#15110bfa);text-shadow:none}
+#panel h2{margin:0;padding:12px;background:linear-gradient(#5a1a14,#330d0a);border-bottom:3px double #c9a45c;color:#f6dfa0;font-size:21px}
+.who{display:flex;gap:12px;padding:12px;align-items:center;border-bottom:1px solid #8c7448}
+.face{width:104px;height:104px;border:2px solid #c9a45c;box-shadow:0 0 0 3px #000,0 0 0 4px #8c7448;background:radial-gradient(#5a4c38,#1c160f);object-fit:cover}
+.speech{flex:1;background:#d9c393;color:#2a1c0c;border:1px solid #8c6a30;padding:8px 14px;box-shadow:inset 0 0 26px #8c6a3066}.speech p{margin:4px 0 0;font-size:15px;line-height:1.7}
+#panel .opts{flex:1;min-height:0;overflow:auto;padding:6px 10px}
+#panel .row{margin:5px 0;border:1px solid #8c744866;background:linear-gradient(#372e1f,#2a2317);flex-wrap:nowrap}#panel .row:hover{border-color:#f2cd72;background:linear-gradient(#4a3c24,#342a1a)}
+.acts{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:62%}
+.pfoot{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:#0e0b07;border-top:3px double #c9a45c}
+#map{border:10px solid #3a2a16!important;outline:2px solid #c9a45c;border-radius:4px!important;box-shadow:0 0 0 100vmax #000a}
+#adm{position:fixed;inset:4% max(2%,calc(50% - 390px));display:none;flex-direction:column;z-index:8;background:#17130efa;text-shadow:none;touch-action:pan-y}
+.ihead2{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:linear-gradient(#5a1a14,#330d0a);border-bottom:3px double #c9a45c}.ihead2 h2{margin:0;font-size:20px;color:#f6dfa0}
+.tabs,.target{display:flex;gap:4px;padding:6px 10px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #8c744866}#adm button.on{background:linear-gradient(#e0bd6a,#a98438);color:#1c1408;border-color:#ffe2a0}
+.abody{flex:1;min-height:0;overflow:auto;padding:8px 14px}.abody h3{margin:12px 0 6px;color:#f2cd72;font-size:15px;border-bottom:1px solid #8c744855}.abody input{padding:9px;margin-left:8px;background:#0007;color:#fff;border:1px solid #c9a45c;user-select:text;-webkit-user-select:text}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}.looks button{display:flex;flex-direction:column;align-items:center;padding:6px}.looks img{width:96px;height:96px}
+#admbtn{position:fixed;top:8px;left:8px;z-index:3;padding:4px 10px;font-size:17px;opacity:.75}
+#start{justify-content:flex-start!important;padding:0!important;background:linear-gradient(270deg,#000000e6 0,#0000 60%)!important}
+#start .menu{width:min(380px,100vw);height:100%;overflow:auto;padding:24px 28px;text-align:center;border-left:2px solid #c9a45c88;background:linear-gradient(270deg,#120d08f2,#120d0899)}
+#start h1{font-size:40px;color:#f2cd72;margin:0;letter-spacing:2px}#start p{margin:6px 0;color:#d8c8a4}
+.mi{display:block;width:100%;margin:7px 0;font-size:18px;padding:10px;background:linear-gradient(90deg,#0000,#5a1a14cc,#0000);border-width:1px 0}.mi:hover{background:linear-gradient(90deg,#0000,#a8462a,#0000)}
+.lookpick{display:flex;align-items:center;justify-content:center;gap:12px}.lookpick figure{margin:0}.lookpick img{width:120px;height:120px;border:2px solid #c9a45c;background:radial-gradient(#5a4c38,#1c160f)}.lookpick figcaption{font-size:13px;color:#f3e3bb}
+#helplist{display:none}
+#splash{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;text-align:center;background:radial-gradient(#2a1c12,#050403 75%);cursor:pointer}#splash h1{font-size:clamp(34px,8vw,64px);color:#f2cd72;margin:0}#splash p{font-size:20px;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.3}}
+#intro{position:fixed;inset:0;display:none;z-index:12}.lb{position:absolute;left:0;right:0;height:11vh;background:#000}.lb.t{top:0}.lb.b{bottom:0}
+#cap{position:absolute;left:0;right:0;bottom:15vh;text-align:center;animation:cap 1.2s ease both;text-shadow:0 3px 14px #000,0 0 4px #000}#cap h1{margin:0;font-size:clamp(28px,5.5vw,52px);color:#f6e3b0}#cap p{margin:4px 0;font-size:clamp(15px,2.6vw,23px)}
+#cap.title{bottom:40vh}#cap.title h1{font-size:clamp(46px,11vw,110px);color:#f2cd72}
+@keyframes cap{from{opacity:0;transform:translateY(18px)}}
+#skip{position:absolute;bottom:2.5vh;left:20px}
+#fade{position:fixed;inset:11vh 0;background:#000;opacity:0;pointer-events:none;z-index:11}
+body.cine #hud,body.cine #compass,body.cine #place,body.cine #task,body.cine #msg,body.cine #net,body.cine #chat,body.cine #admbtn,body.cine #touch,body.cine #tools{visibility:hidden}
+.touch #hud{top:auto!important;bottom:2px!important;width:auto!important;font-size:11px;gap:7px;padding:3px 8px!important}.touch #hud .bar{width:36px}.touch #stick{bottom:44px}.touch #tools{bottom:34px!important}.touch #admbtn{top:auto;bottom:180px;left:auto;right:14px}
+#death{position:fixed;inset:0;display:none;opacity:0;z-index:9;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:12vh;background:radial-gradient(#0000 35%,#3a0000cc 75%,#0a0000f5);text-align:center}
+#death h1{margin:0;font-size:clamp(34px,8vw,68px);color:#c92a20;letter-spacing:3px;text-shadow:0 4px 18px #000}#death p{margin:4px;font-size:17px;color:#e8d8c0}#death button{margin-top:10px;font-size:17px;padding:9px 30px}
 </style></head><body>
 <div id="hurt"></div><div id="cross"></div>
-<div id="compass"></div><div id="hud"></div><div id="place"></div><div id="task"></div><div id="keys">مسافة مراوغة · E تفاعل · H حصان · I الحقيبة · M خريطة · Q قوس · Z/X/C الجنود · T شات</div>
-<div id="inv" class="box"></div><div id="msg"></div><div id="prompt" class="box"></div><div id="prog" class="bar"><i style="background:#ffd97a;width:0"></i></div>
+<div id="compass"></div><div id="hud"></div><div id="place"></div><div id="task"></div><div id="keys">مسافة مراوغة · E تفاعل · H حصان · I الحقيبة · J المهن · F2 أدمن · M خريطة · Q قوس · Z/X/C الجنود · T شات</div>
+<div id="inv" class="box"></div><div id="adm" class="box"></div><div id="death"><h1>سقطت بالمعركة</h1><p id="dwho"></p><p id="dlost"></p><p id="dleft"></p><button id="dbtn" onclick="revive()">قوم هسه</button></div><div id="msg"></div><div id="prompt" class="box"></div><div id="prog" class="bar"><i style="background:#ffd97a;width:0"></i></div>
 <div id="dir"><span data-d="U">⬆️</span><span data-d="D">⬇️</span><span data-d="L">⬅️</span><span data-d="R">➡️</span></div>
 <div id="tools"></div><div id="net">...</div>
 <div id="chat"><div id="chatlog" style="background:none;padding:0"></div><input id="chatin" maxlength="80" placeholder="اكتب واضغط Enter"></div>
 <canvas id="map" width="700" height="700"></canvas>
 <div id="panel" class="box"></div>
 <div id="touch"><div id="stick"><div id="knob"></div></div><div id="tbtn"><button id="tE">✋</button><button id="tH">🐎</button><button id="tB">🛡️</button><button id="tA">⚔️</button><button id="tD">💨</button></div></div>
-<div id="start"><div class="box">
-<h1>⚔️ فرسان الرافدين</h1><p>تبدي مفلس.. اشتغل، تسلّح، اجمع جيشك، وخذ القلاع.</p>
+<div id="splash"><div><h1>⚔️ فرسان الرافدين</h1><p>دوس بأي مكان حتى تبدي</p><small>شغّل الصوت 🔊</small></div></div>
+<div id="intro"><div class="lb t"></div><div class="lb b"></div><div id="cap"></div><button id="skip">تخطّي ⏭</button></div><div id="fade"></div>
+<div id="start"><div class="menu">
+<h1>فرسان الرافدين</h1><p>تبدي مفلس.. اشتغل، تسلّح، اجمع جيشك، وخذ القلاع.</p>
 <input id="name" maxlength="14" placeholder="اسم فارسك">
-<button id="go" style="width:100%;font-size:18px">ادخل اللعبة</button>
-<ul><li>WASD المشي، Shift ركض، مسافة مراوغة</li><li>كليك يسار: ضربة، وكرر للتتابع. دوس مطوّل لضربة أقوى</li><li>كليك يمين: صد (يلگط اتجاه الضربة لوحده)</li><li>E تفاعل، H الحصان، M الخريطة، I الحقيبةك</li><li>Z الجنود وراك، X يثبتون، C يهجمون</li><li>T شات، P وضع المبارزة بين اللاعبين</li></ul><small style="opacity:.55">خامات: Babylon.js Assets (CC BY 4.0) و three.js · شخصيات: Microsoft Rocketbox (MIT)</small>
+<div class="lookpick"><button id="lprev">▶</button><figure><img id="lookimg" alt=""><figcaption id="lookn"></figcaption></figure><button id="lnext">◀</button></div>
+<button id="go" class="mi"></button><button id="newgame" class="mi" style="display:none">✚ لعبة جديدة</button><button id="replay" class="mi">🎬 شاهد المقدمة</button><button id="help" class="mi">📜 التحكم</button>
+<ul id="helplist"><li>WASD المشي، Shift ركض، مسافة مراوغة</li><li>كليك يسار: ضربة، وكرر للتتابع. دوس مطوّل لضربة أقوى</li><li>كليك يمين: صد (يلگط اتجاه الضربة لوحده)</li><li>E تفاعل، H الحصان، M الخريطة، I الحقيبة، J المهن، F2 الأدمن</li><li>Z الجنود وراك، X يثبتون، C يهجمون</li><li>T شات، P وضع المبارزة بين اللاعبين</li></ul><small style="opacity:.55">خامات: Babylon.js Assets (CC BY 4.0) و three.js · شخصيات: Microsoft Rocketbox (MIT)</small>
 </div></div>
 <script src="../three.min.js"></script><script src="../peerjs.min.js"></script><script src="../GLTFLoader.js"></script><script src="../SkeletonUtils.js"></script>
-<script src="core.js"></script><script src="world.js"></script><script src="chars.js"></script><script src="combat.js"></script><script src="rp.js"></script><script src="inv.js"></script><script src="net.js"></script>
+<script src="core.js"></script><script src="world.js"></script><script src="chars.js"></script><script src="combat.js"></script><script src="rp.js"></script><script src="inv.js"></script><script src="jobs.js"></script><script src="ui.js"></script><script src="death.js"></script><script src="admin.js"></script><script src="net.js"></script><script src="intro.js"></script>
 </body></html>

@@ -22,6 +22,12 @@ function weaponMesh(k){const g=G3();const P=(geo,m,x,y,z)=>{const o=add(geo,m,x,
  else if(k==='axe'){P(new THREE.CylinderGeometry(.022,.022,1,8),DARK(),0,0,.35).rotation.x=Math.PI/2;const s=new THREE.Shape();s.moveTo(0,-.06);s.quadraticCurveTo(.2,-.2,.24,0);s.quadraticCurveTo(.2,.2,0,.06);const b=P(new THREE.ExtrudeGeometry(s,{depth:.025,bevelEnabled:false}),IRON(),.012,0,.76);b.rotation.y=-Math.PI/2;b.rotation.x=0;b.rotation.z=Math.PI/2}
  else if(k==='spear'){P(new THREE.CylinderGeometry(.022,.022,2.3,8),DARK(),0,0,.55).rotation.x=Math.PI/2;P(new THREE.ConeGeometry(.05,.3,6),IRON(),0,0,1.83).rotation.x=Math.PI/2;P(new THREE.SphereGeometry(.05,8,6),mat(0x8a1f1f),0,0,1.65)}
  return g}
+function toolMesh(k){if(k==='axe')return weaponMesh('axe');const g=G3();
+ if(k==='pick'){add(new THREE.CylinderGeometry(.022,.026,.95,8),DARK(),0,0,.33,g).rotation.x=Math.PI/2;for(const s of[-1,1]){const t=add(new THREE.ConeGeometry(.036,.3,6),IRON(),0,s*.14,.78-.025,g);t.rotation.x=s>0?-.22:Math.PI+.22}}
+ else if(k==='hammer'){add(new THREE.CylinderGeometry(.018,.022,.42,8),DARK(),0,0,.13,g).rotation.x=Math.PI/2;add(new THREE.BoxGeometry(.08,.2,.09),IRON(),0,0,.34,g)}
+ else if(k==='sickle'){add(new THREE.CylinderGeometry(.022,.022,.18,8),DARK(),0,0,.02,g).rotation.x=Math.PI/2;const t=add(new THREE.TorusGeometry(.19,.014,6,20,3.9),IRON(),0,0,.28,g);t.rotation.set(0,Math.PI/2,-1.2)}
+ else if(k==='rod'){add(new THREE.CylinderGeometry(.008,.022,2.4,7),mat(0x8a6a3a,'wood'),0,0,1.1,g).rotation.x=Math.PI/2;add(new THREE.CylinderGeometry(.003,.003,1.9,4),mat(0xdddddd),0,-.95,2.3,g)}
+ return g}
 function bowMesh(){const g=G3();add(new THREE.TorusGeometry(.6,.018,6,24,2.1),DARK(),0,0,-.55,g).rotation.set(0,-Math.PI/2,-1.05);add(new THREE.CylinderGeometry(.004,.004,1.04,4),mat(0xeeeeee),0,0,-.25,g);return g}
 function shieldMesh(color){const g=G3();const d=add(new THREE.SphereGeometry(.5,20,8,0,6.3,0,.72),mat(color,null,{roughness:.6,side:THREE.DoubleSide}),0,0,-.37,g);d.rotation.x=Math.PI/2;add(new THREE.TorusGeometry(.33,.022,8,28),IRON(),0,0,0,g);add(new THREE.SphereGeometry(.075,12,8),GOLD(),0,0,.13,g);for(let a=0;a<8;a++)add(new THREE.SphereGeometry(.016,6,5),GOLD(),Math.cos(a*.785)*.23,Math.sin(a*.785)*.23,.07,g);return g}
 
@@ -55,7 +61,9 @@ function equip(c,gear){c.want=gear;if(!c.rig)return;const k=JSON.stringify(gear)
  const saved=[c.j.spine,...c.j.arms,...c.j.elbows,...c.j.legs,...c.j.knees].map(x=>[x,x.quaternion.clone()]);saved.forEach(([x])=>x.quaternion.set(0,0,0,1));drive(c);c.g.updateMatrixWorld(true);
  const B=c.rig.bones,P=n=>B['Bip01 '+n]?.getWorldPosition(V());
  const put=(bone,item,pos)=>{const b=B['Bip01 '+bone];if(!b||!pos)return;item.position.add(pos);c.g.add(item);item.updateMatrixWorld(true);b.attach(item);c.items.push(item)};
- const{weapon,armor,shield,bow,team=0x6b5a3a,hat}=gear;
+ const{weapon,armor,shield,bow,team=0x6b5a3a,hat,tool}=gear;
+ if(tool==='crate'){const b=G3();add(boxGeo(.52,.4,.42),mat(0x9a7448,'wood'),0,0,0,b);for(const y of[-.13,.13])add(new THREE.BoxGeometry(.535,.03,.435),DARK(),0,y,0,b);put('Spine2',b,P('Head')?.add(V().set(.03,.02,-.3)))}
+ else if(tool){const t=toolMesh(tool);t.rotation.x=tool==='rod'?-.42:-.1;put('R Hand',t,P('R Hand')?.add(V().set(.02,-.07,.01)))}
  if(weapon&&weapon!=='fist'){const w=weaponMesh(weapon);w.rotation.x=weapon==='spear'?-.35:-.12;put('R Hand',w,P('R Hand')?.add(V().set(.02,-.07,.01)));
   // وضعية ثانية للسلاح: ممدود ويه الإيد وقت الضربة
   if(w.parent){const q0=w.quaternion.clone(),ext=Q().setFromEuler(EU.set(1.35,0,0,'XYZ')),pw=w.parent.getWorldQuaternion(Q()).invert();c.wpn={o:w,q0,q1:pw.multiply(ext)}}}
@@ -98,7 +106,23 @@ function animate(c,dt,st){const j=c.j,sp=st.speed||0,now=performance.now()/1000;
  let lean=run*.2*a*c.fwd,tw=a*s*(.09+run*.06)*c.fwd,arm=[[s*swing+Math.sin(now*1.6+c.ph*.1)*.015,0,-.07],[-s*swing,0,.07]],el=[-.18-a*(.12+run*1.15),-.18-a*(.12+run*1.15)];
  const armed=c.want.weapon&&c.want.weapon!=='fist';if(armed){arm[0]=[arm[0][0]*.55-.14,0,-.16];el[0]=-.6-run*.5}
  if(c.want.shield){arm[1]=[arm[1][0]*.45-.22,0,.16];el[1]=-.95}
- if(st.work){const q=Math.sin(now*7);arm[0]=[-1.6+q*.9,0,-.05];el[0]=-.6+q*.3;arm[1]=[-1.3+q*.7,0,.05];el[1]=-.7;lean=.18-q*.14}
+ if(st.carry){arm=[[-2.55,.25,.1],[-2.55,-.25,-.1]];el=[-.75,-.75];lean+=.06}
+ let crouch=0;
+ if(st.work){const k=st.work,u=st.wp??((now/3)%1),
+   // رفع ببطء ثم ضربة سريعة ثم رجوع
+   w=u<.45?ease(u/.45):u<.62?1-Math.pow((u-.45)/.17,2):0,back=u>.62?ease((u-.62)/.38):0;
+  const mix=(top,hit)=>u<.45?L3(hit,top,w):u<.62?L3(hit,top,w):L3(hit,L3(hit,top,.12),back);let v;// [كتف١ x,z, كوع١, كتف٢ x,z, كوع٢, لف, ميلان, قرفصة]
+  if(k==='chop')v=u<.62?mix([-1.7,-.9,-1.0,-1.5,-.7,-1.1,-.95,0,.05],[-1.05,.45,-.25,-1.25,-.2,-.55,.65,.3,.12]):mix([-1.7,-.9,-1.0,-1.5,-.7,-1.1,-.95,0,.05],[-1.05,.45,-.25,-1.25,-.2,-.55,.65,.3,.12]);
+  else if(k==='mine')v=mix([-2.9,.2,-.8,-2.8,-.2,-.9,0,-.2,0],[-.7,.22,-.2,-.75,-.22,-.3,0,.6,.22]);
+  else if(k==='forge')v=mix([-2.0,-.15,-1.5,-.95,-.15,-.7,-.25,.05,0],[-.8,.05,-.45,-.95,-.15,-.7,.15,.24,.05]);
+  else if(k==='harvest'){const q=Math.sin(u*6.283);v=[-.95+Math.max(0,q)*.3,q*.75,-.45,-1.15,-.25,-.75-Math.max(0,q)*.5,q*.45,.85,.4]}
+  else if(k==='dates'){const q=Math.sin(u*12.566);v=[-2.75+q*.25,-.1,-.45-q*.3,-2.6,.2,-.5,0,-.22,0]}
+  else if(k==='well'){const q=Math.sin(u*12.566);v=[-1.55+q*.65,.2,-.55-Math.max(0,-q)*.9,-1.55-q*.65,-.2,-.55-Math.max(0,q)*.9,q*.12,.18-q*.06,.1]}
+  else if(k==='bake'){const q=Math.sin(u*18.85);v=[-.75+q*.22,.16,-.85-q*.4,-.75-q*.22,-.16,-.85+q*.4,q*.1,.32+Math.abs(q)*.06,.05]}
+  else if(k==='brick'){const q=(Math.sin(u*6.283)+1)/2;v=[-1.0+q*.45,.2,-.5-q*.35,-1.0+q*.45,-.2,-.5-q*.35,(u<.5?-1:1)*.1,.55-q*.2,1]}
+  else if(k==='fish'){const y=u>.86?Math.sin((u-.86)/.14*3.14):0,q=Math.sin(now*1.3)*.04;v=[-.85+q-y*1.5,.22,-.55-y*.6,-.85+q-y*1.2,-.22,-.75-y*.5,0,.04-y*.25,0]}
+  else v=[-1.1,0,-.5,-1.1,0,-.5,0,.1,0];
+  arm=[[v[0],0,v[1]],[v[3],0,v[4]]];el=[v[2],v[5]];tw=v[6];lean=v[7];crouch=v[8]}
  if(st.aim){arm[1]=[-1.52,.12,.02];el[1]=-.04;arm[0]=[-1.45,.75,-.5];el[0]=-2.1;tw=-.35}
  if(st.block){const b=BLOCK[st.block];arm[0]=[b[0],b[1],b[2]];el[0]=b[3];if(c.want.shield){arm[1]=st.block==='U'?[-2.2,-.5,.1]:st.block==='D'?[-.9,-.55,.1]:[-1.35,st.block==='L'?-.2:-.8,.1];el[1]=-1.15}lean+=.08}
  let ext=0,lunge=0;
@@ -115,10 +139,18 @@ function animate(c,dt,st){const j=c.j,sp=st.speed||0,now=performance.now()/1000;
    let x=-sn*amp*c.fwd+(Math.abs(c.fwd)<.4?-Math.abs(sn)*.1*a:0),z=(i?.035:-.035)+sn*amp*.55*c.side*(i?1:1),kn=.05+Math.pow(Math.max(0,cs*(c.fwd<-.3?-1:1)),1.3)*(1.05+run*.9)*a+Math.max(0,-sn)*.12*a;
    if(fight&&sp<1){x+=i?-.3-.3*lunge:.16+.14*lunge;kn+=i?.35+.35*lunge:.12;z+=i?.09:-.09}
    set(j.legs[i],x,0,z);set(j.knees[i],kn)}
-  hipY=-(1-Math.cos(s*amp))*.75+run*a*Math.abs(co)*.07;if(fight&&sp<1)hipY=-.05-.07*lunge}
+  hipY=-(1-Math.cos(s*amp))*.75+run*a*Math.abs(co)*.07;if(fight&&sp<1)hipY=-.05-.07*lunge;
+  if(crouch>0){for(let i=0;i<2;i++){set(j.legs[i],-1.25*crouch+(i?.3:0)*crouch,0,i?.12:-.12);set(j.knees[i],2.05*crouch)}hipY=-.42*crouch}
+  else if(st.work){for(let i=0;i<2;i++){set(j.legs[i],i?-.28:.2,0,i?.12:-.12);set(j.knees[i],i?.32:.1)}hipY=-.05}}
  set(j.spine,lean,tw,-c.side*.05*a);
  let ry=hipY,rx=0;if(st.roll>0){const u=1-st.roll/.38;rx=Math.sin(u*Math.PI)*.75;ry=-Math.sin(u*Math.PI)*.3}
- c.body.position.y=ry;c.body.rotation.x=st.dead?L(c.body.rotation.x,-1.53,Math.min(1,dt*7)):L(c.body.rotation.x,rx,Math.min(1,dt*18));if(st.dead)c.body.position.y=.14;
+ c.body.position.y=ry;c.body.rotation.x=L(c.body.rotation.x,rx,Math.min(1,dt*18));
+ if(st.dead){ // تنثني الركب، بعدين يوگع، وترتخي الإيدين
+  const d=st.deadT??2,dir=st.fall||-1,k=ease(clamp(d/.35,0,1)),f=clamp((d-.25)/.6,0,1),q=f*f,up=k*(1-q),tw=(c.ph%2<1?-1:1);
+  c.body.rotation.x=dir*1.52*q;c.body.position.y=-.3*up+.13*q+(d>.85&&d<1.12?Math.sin((d-.85)/.27*3.14)*.05:0);
+  for(let i=0;i<2;i++){const s=i?1:-1;set(j.legs[i],-.75*up+(i?-.22:.05)*q*dir,0,s*.17*q);set(j.knees[i],1.5*up+(i?.55:.08)*q);
+   set(j.arms[i],dir>0?-(i?1.1:2.5)*q-.3*up:(i?.25:-.35)*q-.9*up,0,s*(.2+(i?.55:1.1)*q));set(j.elbows[i],-.25-(i?.9:.2)*q)}
+  set(j.spine,.45*up+(dir>0?-.08:.05)*q,tw*.22*q,tw*.08*q)}
  if(c.rig&&c.g.visible)drive(c)}
 function removeChar(c){scene.remove(c.g)}
 

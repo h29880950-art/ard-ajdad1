@@ -5,15 +5,15 @@ const opts=()=>window.PEER_OPTS||{};
 const status=t=>$('net').textContent=t+(others.size?' · 👥 '+(others.size+1):'');
 let label='دا أتصل...';const st=t=>{label=t;status(t)};
 // وحدة ← مصفوفة صغيرة
-const pack=u=>[u.id,+u.x.toFixed(2),+u.z.toFixed(2),+u.h.toFixed(2),Math.round(u.hp),Math.round(u.max),u.side,u.kind,u.weapon,u.armor,u.shield?1:0,u.atk?[u.atk.dir,u.atk.p,+u.atk.t.toFixed(2)]:0,u.block||0,u.dead?1:0,+u.speed.toFixed(1),u.horse||0,u.useBow?1:0,u.aim>0||(u===me&&drawT>=0)?1:0,u.faction??null,u.seed,u.castle?.id||0];
+const pack=u=>[u.id,+u.x.toFixed(2),+u.z.toFixed(2),+u.h.toFixed(2),Math.round(u.hp),Math.round(u.max),u.side,u.kind,u.weapon,u.armor,u.shield?1:0,u.atk?[u.atk.dir,u.atk.p,+u.atk.t.toFixed(2)]:0,u.block||0,u.dead?u.fall||-1:0,+u.speed.toFixed(1),u.horse||0,u.useBow?1:0,u.aim>0||(u===me&&drawT>=0)?1:0,u.faction??null,u.seed,u.castle?.id||0,u.look??null];
 const mine=()=>({name:S.name,war:S.war,own:S.castles,faction:S.faction,u:started?[pack(me),...[...local.values()].filter(u=>dist(u,me)<130||u.side===pid).map(pack)]:[]});
 function apply(){const keep=new Set();others.clear();
  for(const[id,s]of states){if(id===pid)continue;others.set(id,{name:s.name,war:s.war,own:s.own,faction:s.faction});
   // قلعة وحدة: آخر واحد احتلها هو صاحبها
   for(const c in s.own||{})if(S.castles[c]&&s.own[c]>S.castles[c]){delete S.castles[c];say('⚠️ '+s.name+' أخذ منك قلعة')}
-  for(const a of s.u||[]){const[uid,x,z,h,hp,max,side,kind,weapon,armor,shield,atk,block,dead,speed,horse,useBow,aim,faction,seed,cid]=a;keep.add(uid);
+  for(const a of s.u||[]){const[uid,x,z,h,hp,max,side,kind,weapon,armor,shield,atk,block,dead,speed,horse,useBow,aim,faction,seed,cid,look]=a;keep.add(uid);
    let u=remote.get(uid);if(!u){u=newUnit({id:uid,x,z,h,side,kind,seed,owner:id,name:kind==='player'?String(s.name||'لاعب').slice(0,14):null});remote.set(uid,u)}
-   Object.assign(u,{owner:id,tx:x,tz:z,th:h,hp,max,weapon:WEAPONS[weapon]?weapon:'fist',armor:ARMORS[armor]?armor:'rags',shield:!!shield,block:block||null,dead:dead?u.dead||performance.now():0,speed,horse:HORSES[horse]?horse:null,useBow:!!useBow,aim:aim?1:0,faction,castle:CASTLES.find(c=>c.id===cid)});
+   Object.assign(u,{owner:id,tx:x,tz:z,th:h,hp,max,weapon:WEAPONS[weapon]?weapon:'fist',armor:ARMORS[armor]?armor:'rags',shield:!!shield,block:block||null,dead:dead?u.dead||performance.now():0,fall:dead<0?-1:1,speed,horse:HORSES[horse]?horse:null,useBow:!!useBow,aim:aim?1:0,faction,look,castle:CASTLES.find(c=>c.id===cid)});
    if(atk){if(!u.atk||u.atk.p!==atk[1]||u.atk.dir!==atk[0])u.atk={dir:atk[0],p:atk[1],t:atk[2]}}else u.atk=null;
    if(u.side===id&&kind==='player'){const lk=JSON.stringify(lookFor(u));if(u.lookKey&&u.lookKey!==lk)dropView(u);u.lookKey=lk}}}
  for(const[uid,u]of remote)if(!keep.has(uid)){dropView(u);remote.delete(uid)}
@@ -22,6 +22,7 @@ function apply(){const keep=new Set();others.clear();
 // أحداث: ضربة، قتل، سهم، شات
 function event(e){if(!e)return;
  if(e.k==='hit'){const u=e.uid===pid?me:local.get(e.uid);if(u&&e.from&&Number.isFinite(e.dmg)&&hostile(u,{side:e.from.side}))receive(u,clamp(e.dmg,0,90),e.dir,e.from)}
+ if(e.k==='adm')admRemote(e);
  if(e.k==='kill')reward({side:e.side,kind:e.kind});
  if(e.k==='arrow'&&Array.isArray(e.a))shoot(...e.a.map(Number),'x',0,true);
  if(e.k==='say')chatLine(String(e.t).slice(0,100))}

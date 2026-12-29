@@ -85,7 +85,7 @@ function stepManor(dt){const M=S.manor;if(!M)return;if(!objs.size||M.b.some(b=>!
  for(const v of villagers){stepVillager(v,dt);const near_=Math.hypot(v.x-me.x,v.z-me.z)<85||BUILD;
   if(!near_){if(v.c){removeChar(v.c);v.c=null}continue}if(!v.c)v.c=makeChar(VLOOK(v.i));
   equip(v.c,v.carry?{weapon:'fist',tool:v.load[0]==='wheat'||v.load[0]==='bread'?'sack':'crate'}:v.work?{weapon:'fist',tool:{harvest:'sickle',chop:'axe',forge:'hammer'}[v.work]}:{weapon:'fist'});
-  v.c.g.position.set(v.x,HT(v.x,v.z),v.z);v.c.g.rotation.y=v.h;animate(v.c,dt,{speed:v.sp,work:v.work,wp:(performance.now()/3200+v.i*.3)%1,carry:v.carry,fwd:1})}
+  v.c.g.position.set(v.x,HT(v.x,v.z),v.z);v.c.g.rotation.y=v.h;animate(v.c,dt,{speed:v.sp,stroll:!v.job,work:v.work,wp:(performance.now()/3200+v.i*.3)%1,carry:v.carry,fwd:1})}
  const crop=[[.45,.6],[1.15,1],[.85,.9],[.08,.5]][season()];for(const[b,o]of objs)if(o.g.userData.crop){o.g.userData.crop.scale.y=crop[0];o.g.userData.crop.visible=b.p>=1&&season()!==3}}
 function manorDay(){const M=S.manor;if(!M||!M.pop)return;const t=Math.round(M.pop*9*M.mood/100);M.gold+=t;say('🏛️ ضريبة إقطاعيتك: +'+t)}
 

@@ -82,12 +82,14 @@ addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousemove',e=>{if(!started||uiOpen()||mobile||!(document.pointerLockElement||e.buttons))return;const dx=e.movementX||0,dy=e.movementY||0;aimMouse(dx,dy);yaw-=dx*.0026;pitch=clamp(pitch+dy*.0021*slow,-.55,.9);if(me.atk?.p==='w'&&!me.atk.release)me.atk.dir=mouseDir});
 addEventListener('keydown',e=>{if(!started||e.target.tagName==='INPUT')return;keys[e.code]=true;if(e.repeat)return;
  if(e.code==='Space'){e.preventDefault();dodge()}if(e.code==='KeyE')interact();if(e.code==='KeyH'&&canAct())toggleHorse();if(e.code==='KeyM'){if($('map').style.display==='block')closeUI();else openMap()}if(e.code==='KeyI'){if(uiOpen())closeUI();else inventory()}if(e.code==='Escape')closeUI();
+ const em=['wave','cheer','dance','crouch','drink'][+e.code.replace('Digit','')-1];if(em&&e.code.startsWith('Digit')&&canAct())doEmote(em);
  if(e.code==='KeyV'){walkMode=!walkMode;say(walkMode?'🚶 مشي':'🏃 هرولة')}
  if(e.code==='KeyJ'){if(uiOpen())closeUI();else skillsPanel()}
  if(e.code==='KeyQ'&&canAct()){if(!S.bow)return say('ما عندك قوس، اشتريه من الحداد');bowMode=!bowMode;me.atk=null;me.useBow=bowMode;view_(me);say(bowMode?'🏹 القوس':'⚔️ السلاح')}
  if(e.code==='KeyZ')setOrder('follow');if(e.code==='KeyX')setOrder('hold');if(e.code==='KeyC')setOrder('charge');if(e.code==='KeyP'){S.war=!S.war;say(S.war?'⚔️ وضع المبارزة شغّال (بينك وبين اللي مفعّله)':'🕊️ وضع السلم');save()}
  if(e.code==='KeyT'||e.code==='Enter'){e.preventDefault();openChat()}});
 addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false;blocking=false});
+function doEmote(k){const c=me.c;if(!c||me.horse)return;if(c.emote?.k===k){c.emote=null;return}c.emote={k,t:performance.now()/1000};c.upT=null;say(EMOTES[k].n)}
 function setOrder(o){order=o;for(const u of local.values())if(u.side===pid){u.hx=u.x;u.hz=u.z;u.target=null;u.scan=0}say({follow:'🚶 الجنود: وراي!',hold:'✋ الجنود: اثبتوا!',charge:'⚔️ الجنود: هجوووم!'}[o])}
 function openChat(){document.exitPointerLock?.();for(const k in keys)keys[k]=false;const i=$('chatin');i.style.display='block';i.focus()}
 function chatLine(t){const d=document.createElement('div');d.textContent=t;$('chatlog').append(d);while($('chatlog').children.length>6)$('chatlog').firstChild.remove();setTimeout(()=>d.remove(),20000)}
@@ -100,7 +102,7 @@ const touch={mx:0,my:0,id:null,look:null,lx:0,ly:0};
  const hold=(id,down,up)=>{$(id).addEventListener('touchstart',e=>{e.preventDefault();audio();down()});$(id).addEventListener('touchend',e=>{e.preventDefault();up?.()})};
  hold('tE',interact);hold('tH',()=>canAct()&&toggleHorse());hold('tA',press,release);
  hold('tB',()=>{blocking=true;me.atk=null;me.next=false},()=>blocking=false);hold('tD',dodge)}
-for(const[t,f]of[['🔨',()=>openBuild()],['🧰',()=>skillsPanel()],['🎒',()=>inventory()],['🗺️',()=>openMap()],['⚔️ الجيش',()=>army()],['💬',openChat],['🏹/⚔️',()=>dispatchEvent(new KeyboardEvent('keydown',{code:'KeyQ'}))],['وراي',()=>setOrder('follow')],['اثبتوا',()=>setOrder('hold')],['هجوم',()=>setOrder('charge')]]){const b=document.createElement('button');b.textContent=t;b.onclick=()=>{audio();f()};$('tools').append(b)}
+for(const[t,f]of[['👋',()=>doEmote('wave')],['💃',()=>doEmote('dance')],['🧎',()=>doEmote('crouch')],['🔨',()=>openBuild()],['🧰',()=>skillsPanel()],['🎒',()=>inventory()],['🗺️',()=>openMap()],['⚔️ الجيش',()=>army()],['💬',openChat],['🏹/⚔️',()=>dispatchEvent(new KeyboardEvent('keydown',{code:'KeyQ'}))],['وراي',()=>setOrder('follow')],['اثبتوا',()=>setOrder('hold')],['هجوم',()=>setOrder('charge')]]){const b=document.createElement('button');b.textContent=t;b.onclick=()=>{audio();f()};$('tools').append(b)}
 
 // ===== الخريطة =====
 let waypoint=null;
@@ -130,7 +132,7 @@ for(const c of[...CITIES,...VILLAGES]){const city=CITIES.includes(c);for(let i=0
 function civilians(dt){for(const n of civ){const d=dist(n,started?me:{x:0,z:0});if(d>70){if(n.c){removeChar(n.c);n.c=null}continue}if(!n.c){n.c=makeChar(n.look);if(n.guard)equip(n.c,{weapon:'spear',armor:'mail',shield:true,team:FACTIONS[CITIES.reduce((a,b)=>dist(a,n)<dist(b,n)?a:b).f].c,hat:true})}let sp=0;
   if(n.walk){if(n.wait>0)n.wait-=dt;else{if(!n.to)n.to={x:n.home.x+rand(-10,10),z:n.home.z+rand(-9,11)};const dx=n.to.x-n.x,dz=n.to.z-n.z,l=Math.hypot(dx,dz),ox=n.x,oz=n.z;if(l<.5||d<1.5){n.to=null;n.wait=rand(1,5)}else{sp=1.25;n.x+=dx/l*sp*dt;n.z+=dz/l*sp*dt;collide(n,.35);n.h=Math.atan2(dx,dz);if(Math.hypot(n.x-ox,n.z-oz)<sp*dt*.3)n.to=null}}}
   else if(d<3)n.h=Math.atan2(me.x-n.x,me.z-n.z);
-  n.c.g.position.set(n.x,HT(n.x,n.z),n.z);n.c.g.rotation.y=n.h;animate(n.c,dt,{speed:sp})}}
+  n.c.g.position.set(n.x,HT(n.x,n.z),n.z);n.c.g.rotation.y=n.h;animate(n.c,dt,{stroll:true,speed:sp})}}
 
 // ===== الحلقة =====
 function movePlayer(dt){let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-touch.my,r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+touch.mx;
@@ -163,7 +165,8 @@ function drawUnit(u,dt){const far=dist(u,me)>120;if(far){if(u.c){dropView(u)}ret
  const vx=u.x-(u.px??u.x),vz=u.z-(u.pz??u.z),vl=Math.hypot(vx,vz);u.px=u.x;u.pz=u.z;if(vl>.004){const h=c.g.rotation.y;u.mvF=(vx*Math.sin(h)+vz*Math.cos(h))/vl;u.mvS=(vx*Math.cos(h)-vz*Math.sin(h))/vl}
  if(u.flinch>0)u.flinch-=dt;if(u!==me)bar(u,dt);
  const deadT=stepFallen(u);if(u.dead&&u.camp!=null&&deadT>21)c.g.position.y-=(deadT-21)*.25;
- animate(c,dt,{deadT,fall:u.fall,fwd:u.mvF,side:u.mvS,flinch:u.flinch,roll:u.roll,speed:u.horse?0:u.speed,ride:u.horse?Math.max(.1,u.speed):0,atk:u.atk,block:u.block,dead:!!u.dead,aim:u===me?drawT>=0:u.aim>0,work:u===me&&job?job.type||'raise':null,wp:u===me&&job?job.t/job.secs:0,carry:u===me&&!!porter});
+ if(u!==me){if(u.emote&&c.emote?.k!==u.emote)c.emote={k:u.emote,t:performance.now()/1000};else if(!u.emote)c.emote=null}
+ animate(c,dt,{deadT,fall:u.fall,fwd:u.mvF,side:u.mvS,flinch:u.flinch,roll:u.roll,speed:u.horse?0:u.speed,hurt:u.hp<u.max*.3,ride:u.horse?Math.max(.1,u.speed):0,atk:u.atk,block:u.block,dead:!!u.dead,aim:u===me?drawT>=0:u.aim>0,work:u===me&&job?job.type||'raise':null,wp:u===me&&job?job.t/job.secs:0,carry:u===me&&!!porter});
  if(u.tag){u.tag.visible=alive(u)&&(u.kind==='player'||dist(u,me)<18);u.tag.position.y=u.horse?2.1:2.15}}
 let camK=1,camY=null,fov=65;
 function camera(dt=.016){const ride=!!me.horse,aim=bowMode&&drawT>=0,d=ride?5.8:aim?2:4,hy=ride?2.65:1.8,cp=Math.cos(pitch),side=aim?.6:.5,rx=-Math.cos(yaw)*side,rz=Math.sin(yaw)*side,gy=HT(me.x,me.z);

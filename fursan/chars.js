@@ -135,7 +135,10 @@ function animate(c,dt,st){const j=c.j,sp=st.speed||0,now=performance.now()/1000;
  if(c.wpn){c.wpn.o.quaternion.copy(c.wpn.q0);if(ext>.01)c.wpn.o.quaternion.slerp(c.wpn.q1,ext)}
  for(let i=0;i<2;i++){set(j.arms[i],...arm[i]);set(j.elbows[i],el[i])}
  let hipY=0;
- if(st.ride){const run2=st.ride>9;for(let i=0;i<2;i++){const d=i?1:-1;set(j.legs[i],-1.15-(run2?.1:0),0,d*.42);set(j.knees[i],1.25,0,-d*.2)}lean+=run2?.25:.04}
+ if(st.ride){const run2=st.ride>9;for(let i=0;i<2;i++){const d=i?1:-1;set(j.legs[i],-1.15-(run2?.1:0),0,d*.42);set(j.knees[i],1.25,0,-d*.2)}
+  // الإيدين على اللجام والظهر يهتز ويه خطوة الحصان
+  const beat=Math.sin(now*(run2?13:sp<1&&st.ride<1?0:9.5));lean+=(run2?.25:.04)+(st.ride>1?beat*(run2?.07:.045):0);
+  if(!st.atk&&!st.block&&!st.aim)for(let i=0;i<2;i++){if(i===0&&armed)continue;set(j.arms[i],-.62+(st.ride>1?beat*.05:0),0,i?-.12:.12);set(j.elbows[i],-1.05-(st.ride>1?beat*.1:0))}}
  else{const fight=st.atk||st.block;for(let i=0;i<2;i++){const ph=c.ph+(i?Math.PI:0),sn=Math.sin(ph),cs=Math.cos(ph);
    let x=-sn*amp*c.fwd+(Math.abs(c.fwd)<.4?-Math.abs(sn)*.1*a:0),z=(i?.035:-.035)+sn*amp*.55*c.side*(i?1:1),kn=.05+Math.pow(Math.max(0,cs*(c.fwd<-.3?-1:1)),1.3)*(1.05+run*.9)*a+Math.max(0,-sn)*.12*a;
    if(fight&&sp<1){x+=i?-.3-.3*lunge:.16+.14*lunge;kn+=i?.35+.35*lunge:.12;z+=i?.09:-.09}

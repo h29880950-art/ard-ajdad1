@@ -5,15 +5,15 @@ const opts=()=>window.PEER_OPTS||{};
 const status=t=>$('net').textContent=t+(others.size?' · 👥 '+(others.size+1):'');
 let label='دا أتصل...';const st=t=>{label=t;status(t)};
 // وحدة ← مصفوفة صغيرة
-const pack=u=>[u.id,+u.x.toFixed(2),+u.z.toFixed(2),+u.h.toFixed(2),Math.round(u.hp),Math.round(u.max),u.side,u.kind,u.weapon,u.armor,u.shield?1:0,u.atk?[u.atk.dir,u.atk.p,+u.atk.t.toFixed(2)]:0,u.block||0,u.dead?u.fall||-1:0,+u.speed.toFixed(1),u.horse||0,u.useBow?1:0,u.aim>0||(u===me&&drawT>=0)?1:0,u.faction??null,u.seed,u.castle?.id||0,u.look??null];
+const pack=u=>[u.id,+u.x.toFixed(2),+u.z.toFixed(2),+u.h.toFixed(2),Math.round(u.hp),Math.round(u.max),u.side,u.kind,u.weapon,u.armor,u.shield?1:0,u.atk?[u.atk.dir,u.atk.p,+u.atk.t.toFixed(2)]:0,u.block||0,u.dead?u.fall||-1:0,+u.speed.toFixed(1),u.horse||0,u.useBow?1:0,u.aim>0||(u===me&&drawT>=0)?1:0,u.faction??null,u.seed,u.castle?.id||0,u.look??null,u===me?me.c?.emote?.k||0:0];
 const mine=()=>({manor:S.manor?.b.slice(0,60).map(b=>[b.t,b.x,b.z,b.r,+b.p.toFixed(1)]),name:S.name,war:S.war,own:S.castles,faction:S.faction,u:started?[pack(me),...[...local.values()].filter(u=>dist(u,me)<130||u.side===pid).map(pack)]:[]});
 function apply(){const keep=new Set();others.clear();
  for(const[id,s]of states){if(id===pid)continue;others.set(id,{manor:s.manor,name:s.name,war:s.war,own:s.own,faction:s.faction});
   // قلعة وحدة: آخر واحد احتلها هو صاحبها
   for(const c in s.own||{})if(S.castles[c]&&s.own[c]>S.castles[c]){delete S.castles[c];say('⚠️ '+s.name+' أخذ منك قلعة')}
-  for(const a of s.u||[]){const[uid,x,z,h,hp,max,side,kind,weapon,armor,shield,atk,block,dead,speed,horse,useBow,aim,faction,seed,cid,look]=a;keep.add(uid);
+  for(const a of s.u||[]){const[uid,x,z,h,hp,max,side,kind,weapon,armor,shield,atk,block,dead,speed,horse,useBow,aim,faction,seed,cid,look,emote]=a;keep.add(uid);
    let u=remote.get(uid);if(!u){u=newUnit({id:uid,x,z,h,side,kind,seed,owner:id,name:kind==='player'?String(s.name||'لاعب').slice(0,14):null});remote.set(uid,u)}
-   Object.assign(u,{owner:id,tx:x,tz:z,th:h,hp,max,weapon:WEAPONS[weapon]?weapon:'fist',armor:ARMORS[armor]?armor:'rags',shield:!!shield,block:block||null,dead:dead?u.dead||performance.now():0,fall:dead<0?-1:1,speed,horse:HORSES[horse]?horse:null,useBow:!!useBow,aim:aim?1:0,faction,look,castle:CASTLES.find(c=>c.id===cid)});
+   Object.assign(u,{owner:id,tx:x,tz:z,th:h,hp,max,weapon:WEAPONS[weapon]?weapon:'fist',armor:ARMORS[armor]?armor:'rags',shield:!!shield,block:block||null,dead:dead?u.dead||performance.now():0,fall:dead<0?-1:1,speed,horse:HORSES[horse]?horse:null,useBow:!!useBow,aim:aim?1:0,faction,look,emote:Object.hasOwn(EMOTES,emote)?emote:null,castle:CASTLES.find(c=>c.id===cid)});
    if(atk){if(!u.atk||u.atk.p!==atk[1]||u.atk.dir!==atk[0])u.atk={dir:atk[0],p:atk[1],t:atk[2]}}else u.atk=null;
    if(u.side===id&&kind==='player'){const lk=JSON.stringify(lookFor(u));if(u.lookKey&&u.lookKey!==lk)dropView(u);u.lookKey=lk}}}
  for(const[uid,u]of remote)if(!keep.has(uid)){dropView(u);remote.delete(uid)}

@@ -13,7 +13,7 @@ const FOREST={x:-70,z:95},MINE={x:175,z:-245};
 const FACTIONS=[{n:'إمارة بغداد',c:0x1f6b45,hex:'#2e9b63',lord:'الأمير حيدر'},{n:'إمارة الموصل',c:0x8c2a2a,hex:'#c24444',lord:'الأمير سنجار'},{n:'إمارة البصرة',c:0x24508c,hex:'#4a82d0',lord:'الأمير مهند'}];
 const RIVER={z:72,w:14},BRIDGES=[-120,0,120];
 const SPOTS=[]; // أماكن التفاعل {x,z,r,kind,...}
-const flags={},trees=[],rocks=[],fields=[];
+const flags={},trees=[],rocks=[],fields=[],FLORA={wind:{value:0}};
 
 // ===== التضاريس: تلال بالبرية، ومستوية يم المدن والطرق والنهر =====
 const ROADS=[[0,0,0,-60],[0,-60,-90,-130],[-90,-130,-90,-210],[0,-60,100,-60],[100,-60,110,-220],[0,0,-120,0],[-120,0,-120,40],[0,0,0,190],[0,190,-40,190],[0,120,130,200],[-120,40,-120,95],[-120,95,-200,200],[-120,0,-210,-90],[100,-60,220,-150],[110,-60,120,95],[120,95,130,200],[-90,-210,100,-220]];
@@ -145,22 +145,23 @@ spot(MINE.x,MINE.z,'mine','⛏️ اكسر الحديد');SPOTS[SPOTS.length-1].
  const decor=[];for(let i=0;i<900;i++){const a=Math.random()*7,r=W+rand(2,90),x=clamp(Math.cos(a)*r*1.3,-W-90,W+90),z=clamp(Math.sin(a)*r*1.3,-W-90,W+90);if(Math.max(Math.abs(x),Math.abs(z))>W&&HT(x,z)<46)decor.push({x,z,h:rand(2,3.5),pine:true})}
  const all=[...trees,...decor],oaks=all.filter(t=>!t.pine),pines=all.filter(t=>t.pine);
  const O=new THREE.Object3D(),CL=new THREE.Color();const inst=(geo,m,list,set,shadow=true,depth)=>{if(!list.length)return;const I=new THREE.InstancedMesh(geo,m,list.length);list.forEach((t,i)=>{O.position.set(0,0,0);O.rotation.set(0,0,0,'XYZ');O.scale.set(1,1,1);const c=set(t,i);O.updateMatrix();I.setMatrixAt(i,O.matrix);if(c)I.setColorAt(i,CL.setHSL(...c))});I.castShadow=shadow;I.receiveShadow=true;if(depth)I.customDepthMaterial=depth;scene.add(I);return I};
- const card=(map,cut)=>[new THREE.MeshStandardMaterial({map,alphaTest:cut,side:THREE.DoubleSide,roughness:.85,envMapIntensity:.4}),new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map,alphaTest:cut})];
+ const sway=m=>{m.onBeforeCompile=s=>{s.uniforms.wind=FLORA.wind;s.vertexShader='uniform float wind;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3][0]*.31+instanceMatrix[3][2]*.23;transformed.x+=sin(wind*1.6+ph)*.055*uv.y;transformed.z+=cos(wind*1.1+ph)*.03*uv.y;\n#endif')};return m};
+ const card=(map,cut)=>[sway(new THREE.MeshStandardMaterial({map,alphaTest:cut,side:THREE.DoubleSide,roughness:.85,envMapIntensity:.4})),new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map,alphaTest:cut})];
  const trunk=mat(0x8a7a68,'bark');
  inst(new THREE.CylinderGeometry(.14,.34,1,8),trunk,oaks,t=>{O.position.set(t.x,HT(t.x,t.z)+t.h*.6,t.z);O.scale.set(t.h/2.6,t.h*1.25,t.h/2.6)});
  inst(new THREE.CylinderGeometry(.06,.3,1,8),trunk,pines,t=>{O.position.set(t.x,HT(t.x,t.z)+t.h*1.3,t.z);O.scale.set(1,t.h*2.6,1)});
- const leaf=img('leaf',1,true,'png'),[lm,ld]=card(leaf,.4),lv=[];const leafGeo=new THREE.PlaneGeometry(1,1);
+ const leaf=img('leaf',1,true,'png'),[lm,ld]=card(leaf,.4),lv=[];FLORA.leaf=lm;const leafGeo=new THREE.PlaneGeometry(1,1);
  oaks.forEach(t=>{const y=HT(t.x,t.z),n=Math.max(Math.abs(t.x),Math.abs(t.z))>W?5:13;for(let k=0;k<n;k++){const a=k*2.4+t.x,u=k/n,r=(1-Math.abs(u-.45))*t.h*.55;lv.push({x:t.x+Math.cos(a)*r*(.4+(k%3)*.3),y:y+t.h*(.75+u*.9),z:t.z+Math.sin(a)*r*(.4+(k%3)*.3),s:t.h*rand(.8,1.15),a})}});
  inst(leafGeo,lm,lv,l=>{O.position.set(l.x,l.y,l.z);O.scale.setScalar(l.s);O.rotation.set(rand(-.3,.3),l.a*1.7,rand(-.35,.35),'YXZ');return[.22+Math.random()*.06,.25,.72+Math.random()*.25]},true,ld);
  // صنوبر: أغصان إبرية بطبقات
  const needle=canvasTex(128,256,g=>{g.strokeStyle='#3b2a18';g.lineWidth=4;g.beginPath();g.moveTo(64,256);g.lineTo(64,10);g.stroke();for(let y=14;y<248;y+=5){const w=8+54*Math.sin(Math.min(1,y/230)*2.2)*(y/256+.25);for(const s of[-1,1])for(let j=0;j<3;j++){g.strokeStyle=`hsl(${105+Math.random()*30},${28+Math.random()*20}%,${13+Math.random()*18}%)`;g.lineWidth=2.4;g.beginPath();g.moveTo(64,y+j);g.lineTo(64+s*w*(.7+Math.random()*.4),y+12+Math.random()*8);g.stroke()}}});
- const[pm,pd]=card(needle,.35),br=new THREE.PlaneGeometry(1,1.6,1,3);br.translate(0,.8,0);{const q=br.attributes.position;for(let i=0;i<q.count;i++){const y=q.getY(i);q.setZ(i,-y*y*.09)}br.rotateX(Math.PI/2);br.computeVertexNormals()}
+ const[pm,pd]=card(needle,.35);FLORA.pine=pm;const br=new THREE.PlaneGeometry(1,1.6,1,3);br.translate(0,.8,0);{const q=br.attributes.position;for(let i=0;i<q.count;i++){const y=q.getY(i);q.setZ(i,-y*y*.09)}br.rotateX(Math.PI/2);br.computeVertexNormals()}
  const pl=[];pines.forEach(t=>{const y=HT(t.x,t.z),far=Math.max(Math.abs(t.x),Math.abs(t.z))>W,L=far?4:7,n=far?4:6;for(let l=0;l<L;l++)for(let k=0;k<n;k++)pl.push({x:t.x,y:y+t.h*(.75+l*2.0/L),z:t.z,a:k*6.283/n+l*.7+t.z,s:t.h*(1-l/(L+1.4))*.85})});
  inst(br,pm,pl,b=>{O.position.set(b.x,b.y,b.z);O.rotation.set(.32,b.a,0,'YXZ');O.scale.set(b.s*1.05,b.s,b.s);return[.3,.18,.8+Math.random()*.2]},true,pd);
  // حنطة
  const wheat=canvasTex(64,128,g=>{for(let i=0;i<22;i++){const x=6+Math.random()*52,t=10+Math.random()*30;g.strokeStyle='#b89434';g.lineWidth=2;g.beginPath();g.moveTo(x+Math.random()*8-4,128);g.lineTo(x,t);g.stroke();g.fillStyle='#e0bc55';g.beginPath();g.ellipse(x,t,3,10,0,0,7);g.fill()}});
  const wl=[];fields.forEach(f=>{for(let k=0;k<4;k++)wl.push({x:f.x+rand(-.6,.6),z:f.z+rand(-.6,.6),a:k*.8})});
- const blade=new THREE.PlaneGeometry(.8,1);blade.translate(0,.5,0);inst(blade,card(wheat,.4)[0],wl,b=>{O.position.set(b.x,HT(b.x,b.z),b.z);O.rotation.y=b.a},false);
+ const blade=new THREE.PlaneGeometry(.8,1);blade.translate(0,.5,0);FLORA.wheat=card(wheat,.4)[0];inst(blade,FLORA.wheat,wl,b=>{O.position.set(b.x,HT(b.x,b.z),b.z);O.rotation.y=b.a},false);
  // صخور وشجيرات
  const rl=[];for(let i=0;i<420;i++){const x=rand(-W,W),z=rand(-W,W);if(clear(x,z))rl.push({x,z,s:Math.pow(Math.random(),3)*1.3+.12})}
  inst(new THREE.DodecahedronGeometry(1,0),mat(0x8b887e,'cobble',{flatShading:true}),rl,r=>{O.position.set(r.x,HT(r.x,r.z)+r.s*.2,r.z);O.rotation.set(rand(0,3),rand(0,3),rand(0,3));O.scale.set(r.s,r.s*.65,r.s)});
@@ -171,9 +172,9 @@ const grassField=(()=>{const tx=canvasTex(128,128,g=>{for(let i=0;i<34;i++){cons
  const N=mobile?2600:9000,RAD=mobile?24:36,geo=new THREE.PlaneGeometry(.75,.55);geo.translate(0,.25,0);{const n=geo.attributes.normal;for(let i=0;i<n.count;i++)n.setXYZ(i,0,1,0)}
  const m=new THREE.MeshStandardMaterial({map:tx,alphaTest:.35,side:THREE.DoubleSide,roughness:1,envMapIntensity:.3}),time={value:0};
  m.onBeforeCompile=s=>{s.uniforms.time=time;s.vertexShader='uniform float time;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat ph=instanceMatrix[3][0]*.35+instanceMatrix[3][2]*.27;transformed.x+=sin(time*1.7+ph)*.11*uv.y*uv.y;');s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);geometryNormal=normal;')};
- const I=new THREE.InstancedMesh(geo,m,N);I.receiveShadow=true;I.frustumCulled=false;scene.add(I);const O=new THREE.Object3D(),CL=new THREE.Color(),h=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
+ const I=new THREE.InstancedMesh(geo,m,N);I.receiveShadow=true;I.frustumCulled=false;scene.add(I);FLORA.grass=m;const O=new THREE.Object3D(),CL=new THREE.Color(),h=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
  let lx=1e9,lz=1e9,dense=1;const bare=(x,z)=>Math.abs(z-RIVER.z)<10||CITIES.some(c=>Math.abs(x-c.x)<40&&Math.abs(z-c.z)<40)||CASTLES.some(c=>Math.abs(x-c.x)<23&&Math.abs(z-c.z)<23)||VILLAGES.some(c=>Math.hypot(x-c.x,z-c.z)<12)||ROADS.some(r=>segD(x,z,r)<2.7);
- return{thin(k){dense=k;lx=1e9},update(px,pz){time.value=performance.now()/1000;if(Math.hypot(px-lx,pz-lz)<6)return;lx=px;lz=pz;const step=RAD*2/Math.sqrt(N),i0=Math.floor((px-RAD)/step),j0=Math.floor((pz-RAD)/step),side=Math.ceil(Math.sqrt(N));let n=0;
+ return{mesh:I,thin(k){dense=k;lx=1e9},update(px,pz){time.value=performance.now()/1000;if(Math.hypot(px-lx,pz-lz)<6)return;lx=px;lz=pz;const step=RAD*2/Math.sqrt(N),i0=Math.floor((px-RAD)/step),j0=Math.floor((pz-RAD)/step),side=Math.ceil(Math.sqrt(N));let n=0;
    for(let i=0;i<side&&n<N;i++)for(let j=0;j<side&&n<N;j++){const a=i0+i,b=j0+j,x=(a+h(a,b))*step,z=(b+h(b,a+7))*step;if(h(a+1,b+2)>dense||bare(x,z))continue;const fade=clamp((RAD-Math.hypot(x-px,z-pz))/8,0,1);if(!fade)continue;
     const s=(.3+h(a+3,b)*.62)*fade;O.position.set(x,HT(x,z)-.03,z);O.rotation.set(0,h(a,b+5)*6,0);O.scale.setScalar(s);O.updateMatrix();I.setMatrixAt(n,O.matrix);I.setColorAt(n,CL.setHSL(.17+h(b,a)*.09,.28,.48+h(a+9,b)*.2));n++}
    I.count=n;I.instanceMatrix.needsUpdate=true;if(I.instanceColor)I.instanceColor.needsUpdate=true}}})();

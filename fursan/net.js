@@ -6,9 +6,9 @@ const status=t=>$('net').textContent=t+(others.size?' · 👥 '+(others.size+1):
 let label='دا أتصل...';const st=t=>{label=t;status(t)};
 // وحدة ← مصفوفة صغيرة
 const pack=u=>[u.id,+u.x.toFixed(2),+u.z.toFixed(2),+u.h.toFixed(2),Math.round(u.hp),Math.round(u.max),u.side,u.kind,u.weapon,u.armor,u.shield?1:0,u.atk?[u.atk.dir,u.atk.p,+u.atk.t.toFixed(2)]:0,u.block||0,u.dead?u.fall||-1:0,+u.speed.toFixed(1),u.horse||0,u.useBow?1:0,u.aim>0||(u===me&&drawT>=0)?1:0,u.faction??null,u.seed,u.castle?.id||0,u.look??null];
-const mine=()=>({name:S.name,war:S.war,own:S.castles,faction:S.faction,u:started?[pack(me),...[...local.values()].filter(u=>dist(u,me)<130||u.side===pid).map(pack)]:[]});
+const mine=()=>({manor:S.manor?.b.slice(0,60).map(b=>[b.t,b.x,b.z,b.r,+b.p.toFixed(1)]),name:S.name,war:S.war,own:S.castles,faction:S.faction,u:started?[pack(me),...[...local.values()].filter(u=>dist(u,me)<130||u.side===pid).map(pack)]:[]});
 function apply(){const keep=new Set();others.clear();
- for(const[id,s]of states){if(id===pid)continue;others.set(id,{name:s.name,war:s.war,own:s.own,faction:s.faction});
+ for(const[id,s]of states){if(id===pid)continue;others.set(id,{manor:s.manor,name:s.name,war:s.war,own:s.own,faction:s.faction});
   // قلعة وحدة: آخر واحد احتلها هو صاحبها
   for(const c in s.own||{})if(S.castles[c]&&s.own[c]>S.castles[c]){delete S.castles[c];say('⚠️ '+s.name+' أخذ منك قلعة')}
   for(const a of s.u||[]){const[uid,x,z,h,hp,max,side,kind,weapon,armor,shield,atk,block,dead,speed,horse,useBow,aim,faction,seed,cid,look]=a;keep.add(uid);

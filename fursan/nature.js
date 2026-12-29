@@ -1,0 +1,38 @@
+// الطبيعة: أربع فصول، مطر الشتا، طيور، ومي النهر العاكس، وأصوات المكان
+const SEASONS=[{n:'الربيع',ic:'🌸',ground:[.95,1.08,.9],leaf:[.95,1.1,.85],grass:[.95,1.1,.85],wheat:[.62,1,.45],cut:.4},
+ {n:'الصيف',ic:'☀️',ground:[1.14,1.04,.82],leaf:[1,1,.9],grass:[1.3,1.12,.7],wheat:[1,1,1],cut:.4},
+ {n:'الخريف',ic:'🍂',ground:[1.3,.86,.6],leaf:[2.6,.95,.25],grass:[1.75,1,.5],wheat:[.95,.82,.6],cut:.45},
+ {n:'الشتا',ic:'🌧️',ground:[.72,.8,.8],leaf:[1,.72,.5],grass:[.75,.82,.72],wheat:[.55,.5,.38],cut:.68}];
+const season=()=>((S.day||1)-1)%4;
+let lastSeason=-1,sT=0;
+// ===== مطر =====
+const RN=mobile?500:1400,rainGeo=new THREE.BufferGeometry(),rainP=new Float32Array(RN*6);for(let i=0;i<RN;i++){const x=rand(-22,22),y=rand(0,18),z=rand(-22,22);rainP.set([x,y,z,x+.04,y-.55,z],i*6)}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainP,3));
+const rain=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xaac4e0,transparent:true,opacity:.45,depthWrite:false}));rain.frustumCulled=false;rain.visible=false;scene.add(rain);
+// ===== طيور =====
+const birds=[];{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([0,0,.25,-.75,0,-.1,0,0,-.12, 0,0,.25,0,0,-.12,.75,0,-.1],3));const m=new THREE.MeshBasicMaterial({color:0x1c1a18,side:THREE.DoubleSide});
+ for(let i=0;i<14;i++){const b=new THREE.Mesh(g,m);b.userData={a:i*.45,r:16+i%5*4,h:17+i%4*2,cx:i<7?0:-90,cz:i<7?20:110,s:.12+i%3*.02};scene.add(b);birds.push(b)}}
+// ===== مي النهر العاكس (من مكتبة three.js) =====
+let mirror=null;
+function setupWater(){if(mobile||!THREE.Water)return;const n=img('water_n',1,false);mirror=new THREE.Water(new THREE.PlaneGeometry((W+80)*2,RIVER.w+5),{textureWidth:512,textureHeight:512,waterNormals:n,sunDirection:sun.position.clone().normalize(),sunColor:0xfff0d0,waterColor:0x123a36,distortionScale:1.6,fog:true});
+ mirror.material.uniforms.size.value=5;mirror.rotation.x=-Math.PI/2;mirror.position.set(0,.07,RIVER.z);scene.add(mirror);water.visible=false}
+function noMirror(){if(!mirror)return;scene.remove(mirror);mirror=null;water.visible=true}
+setupWater();
+// ===== أصوات المكان =====
+let amb=null,chirp=0,cricket=0,crowd=0;
+function loopNoise(type,f,q){const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseBuf;s.loop=true;fl.type=type;fl.frequency.value=f;fl.Q.value=q;g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(AC.destination);s.start(0,Math.random());return{g,fl}}
+function tweet(v){const t=AC.currentTime,base=rand(2400,4200);for(let i=0;i<2+(Math.random()*4|0);i++){const o=AC.createOscillator(),g=AC.createGain(),a=t+i*rand(.09,.14);o.frequency.setValueAtTime(base*rand(.85,1.15),a);o.frequency.exponentialRampToValueAtTime(base*rand(1.1,1.5),a+.07);g.gain.setValueAtTime(.001,a);g.gain.exponentialRampToValueAtTime(v,a+.015);g.gain.exponentialRampToValueAtTime(.001,a+.09);o.connect(g);g.connect(AC.destination);o.start(a);o.stop(a+.1)}}
+function ambience(dt,night){if(!AC||AC.state!=='running')return;if(!amb)amb={wind:loopNoise('lowpass',420,.7),river:loopNoise('bandpass',900,.6),rain:loopNoise('highpass',2600,.4),crowd:loopNoise('bandpass',480,2.5)};
+ const t=performance.now()/1000,winter=season()===3,at=BUILD||me,town=Math.max(0,1-Math.min(...CITIES.map(c=>dist(c,at)),...(S.manor?[dist(S.manor,at)+(S.manor.pop?0:40)]:[]))/45),set=(n,v)=>amb[n].g.gain.setTargetAtTime(v,AC.currentTime,.4);
+ set('wind',(winter?.09:.035)*(1+Math.sin(t*.37)*.5+Math.sin(t*.91)*.3)+clamp((HT(at.x,at.z)-5)*.006,0,.05));set('river',Math.max(0,1-Math.abs(at.z-RIVER.z)/32)*.13);set('rain',winter?.075:0);set('crowd',town*(1-night)*.05*(1+Math.sin(t*5.3)*.5*Math.sin(t*1.7)));
+ if(!night&&!winter&&town<.6&&(chirp-=dt)<0){chirp=rand(.8,5)/(season()===0?2:1);tweet(rand(.012,.035))}
+ if(night&&!winter&&(cricket-=dt)<0){cricket=rand(.5,1.4);for(let i=0;i<4;i++)setTimeout(()=>ring(4300,.035,.012),i*55)}
+ if(town>.45&&!night&&(crowd-=dt)<0){crowd=rand(1.5,6);const k=Math.random();if(k<.4){ring(2100,.3,.015);setTimeout(()=>ring(2100,.3,.012),420)}else if(k<.7)noise(rand(350,600),.1,.07,5);else{ring(rand(180,240),.5,.012)}}}
+function seasonStep(dt,night){const q=season(),P=SEASONS[q];
+ if(q!==lastSeason){const first=lastSeason<0;lastSeason=q;gMat.color.setRGB(...P.ground);FLORA.leaf.color.setRGB(...P.leaf);FLORA.pine.color.setRGB(...(q===3?[.8,.9,.9]:[1,1,1]));FLORA.grass.color.setRGB(...P.grass);FLORA.wheat.color.setRGB(...P.wheat);FLORA.leaf.alphaTest=P.cut;rain.visible=q===3;if(!first&&started)say(P.ic+' دخل '+P.n)}
+ const w=q===3?1:0;sun.intensity*=1-w*.55;hemi.intensity*=1+w*.3;if(w){scene.fog.color.lerp(tmpFog.set(0x77828c),.55*(1-night));scene.background.copy(scene.fog.color);skyMat.color.multiplyScalar(.6)}
+ scene.fog.near=w?30:70;scene.fog.far=BUILD?600:w?260:430;
+ if(rain.visible){const c=cam.position;rain.position.set(c.x,HT(c.x,c.z),c.z);const p=rainGeo.attributes.position;for(let i=0;i<RN;i++){let y=p.getY(i*2)-dt*16;if(y<.5)y+=18;p.setY(i*2,y);p.setY(i*2+1,y-.55)}p.needsUpdate=true}
+ const t=performance.now()/1000;FLORA.wind.value=t;for(const b of birds){const u=b.userData,a=u.a+t*u.s;b.visible=!night&&q!==3;b.position.set(u.cx+Math.cos(a)*u.r,u.h+Math.sin(t*.7+u.a)*1.5,u.cz+Math.sin(a)*u.r);b.rotation.y=-a;b.rotation.z=Math.sin(t*6+u.a*3)*.35;b.scale.x=1-Math.abs(Math.sin(t*6+u.a*3))*.35}
+ if(mirror){const U=mirror.material.uniforms;U.time.value+=dt*.6;U.sunDirection.value.copy(sun.position).sub(sun.target.position).normalize();U.sunColor.value.setRGB(1,.94,.82).multiplyScalar(sun.intensity/2)}
+ ambience(dt,night>.5)}
+const tmpFog=new THREE.Color();

@@ -63,6 +63,7 @@ function equip(c,gear){c.want=gear;if(!c.rig)return;const k=JSON.stringify(gear)
  const put=(bone,item,pos)=>{const b=B['Bip01 '+bone];if(!b||!pos)return;item.position.add(pos);c.g.add(item);item.updateMatrixWorld(true);b.attach(item);c.items.push(item)};
  const{weapon,armor,shield,bow,team=0x6b5a3a,hat,tool}=gear;
  if(tool==='crate'){const b=G3();add(boxGeo(.52,.4,.42),mat(0x9a7448,'wood'),0,0,0,b);for(const y of[-.13,.13])add(new THREE.BoxGeometry(.535,.03,.435),DARK(),0,y,0,b);put('Spine2',b,P('Head')?.add(V().set(.03,.02,-.3)))}
+ else if(tool==='sack'){const b=G3(),m=mat(0xb89a68,'cloth');const s=add(new THREE.SphereGeometry(.27,12,10),m,0,0,0,b);s.scale.set(1,.85,.9);add(new THREE.CylinderGeometry(.07,.11,.14,8),m,0,.27,0,b);put('Spine2',b,P('Head')?.add(V().set(.14,.02,-.24)))}
  else if(tool){const t=toolMesh(tool);t.rotation.x=tool==='rod'?-.42:-.1;put('R Hand',t,P('R Hand')?.add(V().set(.02,-.07,.01)))}
  if(weapon&&weapon!=='fist'){const w=weaponMesh(weapon);w.rotation.x=weapon==='spear'?-.35:-.12;put('R Hand',w,P('R Hand')?.add(V().set(.02,-.07,.01)));
   // وضعية ثانية للسلاح: ممدود ويه الإيد وقت الضربة

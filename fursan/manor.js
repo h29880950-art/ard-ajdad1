@@ -15,7 +15,7 @@ const manor=()=>S.manor;
 const newManor=(x,z)=>({x,z,b:[],store:{wheat:6,wood:0,brick:0,bread:8},gold:0,pop:0,mood:60});
 
 // نلتقط قطع البناء الجاهزة بمجموعة وحدة نگدر نحركها وندوّرها
-function capture(fn){const n=scene.children.length,w=walls.length,s=SPOTS.length;fn();const g=new THREE.Group();for(const o of scene.children.slice(n))g.add(o);walls.length=w;SPOTS.length=s;scene.add(g);return g}
+function capture(fn){const n=scene.children.length,w=walls.length,s=SPOTS.length,ch=CHIM.length;fn();const g=new THREE.Group();for(const o of scene.children.slice(n))g.add(o);walls.length=w;SPOTS.length=s;g.userData.chim=CHIM.splice(ch);scene.add(g);return g}
 const soilMat=()=>mat(0x6a4a30,'dirt');
 function makeBuilding(t){return capture(()=>{
  if(t==='hall'){house(0,0,9,7,1,'brick');flag(-5.4,3,0,0x8a1f1f);flag(5.4,3,0,0x8a1f1f);for(const s of[-1,1]){box(.7,.6,.7,0x9a7448,s*3.2,.3,4.6,scene,'wood');cyl(.32,.32,.8,0x8a6440,s*4,.4,4.5,scene,'wood',14)}flags.all.splice(-2)}

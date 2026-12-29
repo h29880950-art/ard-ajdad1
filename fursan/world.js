@@ -13,7 +13,7 @@ const FOREST={x:-70,z:95},MINE={x:175,z:-245};
 const FACTIONS=[{n:'إمارة بغداد',c:0x1f6b45,hex:'#2e9b63',lord:'الأمير حيدر'},{n:'إمارة الموصل',c:0x8c2a2a,hex:'#c24444',lord:'الأمير سنجار'},{n:'إمارة البصرة',c:0x24508c,hex:'#4a82d0',lord:'الأمير مهند'}];
 const RIVER={z:72,w:14},BRIDGES=[-120,0,120];
 const SPOTS=[]; // أماكن التفاعل {x,z,r,kind,...}
-const flags={},trees=[],rocks=[],fields=[],FLORA={wind:{value:0}};
+const flags={},trees=[],rocks=[],fields=[],FLORA={wind:{value:0}},CHIM=[];
 
 // ===== التضاريس: تلال بالبرية، ومستوية يم المدن والطرق والنهر =====
 const ROADS=[[0,0,0,-60],[0,-60,-90,-130],[-90,-130,-90,-210],[0,-60,100,-60],[100,-60,110,-220],[0,0,-120,0],[-120,0,-120,40],[0,0,0,190],[0,190,-40,190],[0,120,130,200],[-120,40,-120,95],[-120,95,-200,200],[-120,0,-210,-90],[100,-60,220,-150],[110,-60,120,95],[120,95,130,200],[-90,-210,100,-220]];
@@ -34,7 +34,7 @@ const gMat=new THREE.MeshStandardMaterial({vertexColors:true,map:img('grass'),ro
   s.fragmentShader='uniform sampler2D dryT;uniform sampler2D rockT;varying vec2 vB;varying vec2 vW;\n'+s.fragmentShader.replace('#include <map_fragment>',`
    vec3 gr=mapTexelToLinear(texture2D(map,vW*.21)).rgb*.75+mapTexelToLinear(texture2D(map,vW*.031)).rgb*.45;
    vec3 dr=mapTexelToLinear(texture2D(dryT,vW*.17)).rgb;vec3 rk=mapTexelToLinear(texture2D(rockT,vW*.12)).rgb*.7;
-   vec3 gc=mix(gr,dr,clamp(vB.x,0.,1.));gc=mix(gc,rk,clamp(vB.y,0.,1.));diffuseColor.rgb*=gc*vec3(.66,.68,.6);`)}}
+   vec3 gc=mix(gr,dr,clamp(vB.x,0.,1.));gc=mix(gc,rk,clamp(vB.y,0.,1.));gc=mix(vec3(dot(gc,vec3(.3,.59,.11))),gc,.74);diffuseColor.rgb*=gc*vec3(.7,.66,.57);`)}}
 {const n=GN,g=new THREE.PlaneGeometry(GE*2,GE*2,n,n);g.rotateX(-Math.PI/2);const p=g.attributes.position,col=[],bl=[],c=new THREE.Color();
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=HT(x,z);p.setY(i,h);const slope=Math.hypot(HT(x+3,z)-HT(x-3,z),HT(x,z+3)-HT(x,z-3))/6;
   const patch=Math.sin(x*.052+2)*Math.sin(z*.047)+Math.sin(x*.013-z*.017);let dry=smooth((patch-.55)*1.4);for(const[fx,fz,r]of FLATS)dry=Math.max(dry,1-smooth((Math.hypot(x-fx,z-fz)-r*.45)/(r*.45)));
@@ -82,7 +82,7 @@ function house(x,z,w=6,d=5,door=1,kind='mud'){const h=kind==='brick'?4.4:3.2,f=z
   for(const t of[-.28,.28]){box(.16,h-.7,.1,B,x+w*t*(kind==='brick'?.62:.55),.7+(h-.7)/2,zz,scene,'wood')}for(const s of[-1,1]){const br=box(.13,1.5,.08,B,x+s*(w/2-.55),1.45,zz,scene,'wood');br.rotation.z=s*.62}}
  box(1.3,2.25,.12,0x5a3a20,x,1.12,f,scene,'wood');for(const s of[-1,1])box(.18,2.4,.22,B,x+s*.74,1.2,f,scene,'wood');box(1.75,.22,.28,B,x,2.38,f,scene,'wood');box(1.8,.18,.8,0xbfb8a8,x,.09,f+door*.4,scene,'stone');add(new THREE.SphereGeometry(.05,8,6),mat(0x2a2a2a,null,{metalness:.8,roughness:.4}),x+.42,1.1,f+door*.09);
  for(const s of[-1,1])windowAt(x+s*(w/2-1.15),1.75,f,door);if(kind==='brick')for(const t of[-1,0,1])windowAt(x+t*(w/2-1.2),3.45,f,door);
- roof(x,h,z,w,d,d*.42,'tiles',0xc08a6a);box(.7,2,.7,0xa89c8a,x+w*.28,h+d*.3,z-d*.12,scene,'stone');box(.85,.18,.85,0x8a8072,x+w*.28,h+d*.3+1.05,z-d*.12,scene,'stone');wallAt(x,z,w,d)}
+ roof(x,h,z,w,d,d*.42,'tiles',0xc08a6a);CHIM.push({x:x+w*.28,y:h+d*.3+1.2,z:z-d*.12});box(.7,2,.7,0xa89c8a,x+w*.28,h+d*.3,z-d*.12,scene,'stone');box(.85,.18,.85,0x8a8072,x+w*.28,h+d*.3+1.05,z-d*.12,scene,'stone');wallAt(x,z,w,d)}
 // كوخ فلاحين بسقف قش
 function hut(x,z){const w=4.4,d=3.6,h=2.3;box(w,.4,d,0xa8a090,x,.2,z,scene,'stone');box(w-.1,h,d-.1,0x9a7a56,x,h/2+.2,z,scene,'wood');for(const sx of[-1,1])for(const sz of[-1,1])box(.22,h+.2,.22,0x3b2716,x+sx*(w/2-.05),h/2+.1,z+sz*(d/2-.05),scene,'wood');
  roof(x,h+.2,z,w,d,1.9,'thatch',0xd8c090);box(1,1.85,.1,0x2e1e10,x,1.1,z+d/2,scene,'wood');windowAt(x+1.35,1.5,z+d/2,1);wallAt(x,z,w,d);
@@ -153,11 +153,16 @@ spot(MINE.x,MINE.z,'mine','⛏️ اكسر الحديد');SPOTS[SPOTS.length-1].
  const leaf=img('leaf',1,true,'png'),[lm,ld]=card(leaf,.4),lv=[];FLORA.leaf=lm;const leafGeo=new THREE.PlaneGeometry(1,1);
  oaks.forEach(t=>{const y=HT(t.x,t.z),n=Math.max(Math.abs(t.x),Math.abs(t.z))>W?5:13;for(let k=0;k<n;k++){const a=k*2.4+t.x,u=k/n,r=(1-Math.abs(u-.45))*t.h*.55;lv.push({x:t.x+Math.cos(a)*r*(.4+(k%3)*.3),y:y+t.h*(.75+u*.9),z:t.z+Math.sin(a)*r*(.4+(k%3)*.3),s:t.h*rand(.8,1.15),a})}});
  inst(leafGeo,lm,lv,l=>{O.position.set(l.x,l.y,l.z);O.scale.setScalar(l.s);O.rotation.set(rand(-.3,.3),l.a*1.7,rand(-.35,.35),'YXZ');return[.22+Math.random()*.06,.25,.72+Math.random()*.25]},true,ld);
- // صنوبر: أغصان إبرية بطبقات
- const needle=canvasTex(128,256,g=>{g.strokeStyle='#3b2a18';g.lineWidth=4;g.beginPath();g.moveTo(64,256);g.lineTo(64,10);g.stroke();for(let y=14;y<248;y+=5){const w=8+54*Math.sin(Math.min(1,y/230)*2.2)*(y/256+.25);for(const s of[-1,1])for(let j=0;j<3;j++){g.strokeStyle=`hsl(${105+Math.random()*30},${28+Math.random()*20}%,${13+Math.random()*18}%)`;g.lineWidth=2.4;g.beginPath();g.moveTo(64,y+j);g.lineTo(64+s*w*(.7+Math.random()*.4),y+12+Math.random()*8);g.stroke()}}});
- const[pm,pd]=card(needle,.35);FLORA.pine=pm;const br=new THREE.PlaneGeometry(1,1.6,1,3);br.translate(0,.8,0);{const q=br.attributes.position;for(let i=0;i<q.count;i++){const y=q.getY(i);q.setZ(i,-y*y*.09)}br.rotateX(Math.PI/2);br.computeVertexNormals()}
- const pl=[];pines.forEach(t=>{const y=HT(t.x,t.z),far=Math.max(Math.abs(t.x),Math.abs(t.z))>W,L=far?4:7,n=far?4:6;for(let l=0;l<L;l++)for(let k=0;k<n;k++)pl.push({x:t.x,y:y+t.h*(.75+l*2.0/L),z:t.z,a:k*6.283/n+l*.7+t.z,s:t.h*(1-l/(L+1.4))*.85})});
- inst(br,pm,pl,b=>{O.position.set(b.x,b.y,b.z);O.rotation.set(.32,b.a,0,'YXZ');O.scale.set(b.s*1.05,b.s,b.s);return[.3,.18,.8+Math.random()*.2]},true,pd);
+ // صنوبر: صورة شجرة كاملة بأغصان متهدلة على ألواح متقاطعة
+ const needle=canvasTex(256,512,g=>{g.lineCap='round';g.strokeStyle='#3b2a18';g.lineWidth=7;g.beginPath();g.moveTo(128,512);g.lineTo(128,30);g.stroke();
+  for(let y=26;y<462;y+=9){const u=(y-20)/442,W_=(10+112*u)*(1-.22*((y/36)%1));for(const s of[-1,1]){const w=W_*rand(.7,1.06),ex=128+s*w,ey=y+18+u*22+rand(-6,8),L=18;
+    g.strokeStyle='#33291a';g.lineWidth=2.5;g.beginPath();g.moveTo(128,y);g.quadraticCurveTo(128+s*w*.55,y+4,ex,ey);g.stroke();
+    for(let k=0;k<L;k++){const t=k/L,px=128+s*w*t,py=y+(ey-y)*t*t;for(let n=0;n<3;n++){g.strokeStyle=`hsl(${92+Math.random()*34},${20+Math.random()*18}%,${12+Math.random()*16+t*9}%)`;g.lineWidth=2;g.beginPath();g.moveTo(px,py);g.lineTo(px+s*rand(2,11),py+rand(-5,13));g.stroke()}}}}
+  for(let k=0;k<90;k++){g.strokeStyle=`hsl(${100+Math.random()*25},26%,${16+Math.random()*14}%)`;g.lineWidth=2;const x=128+rand(-9,9),y=rand(12,60);g.beginPath();g.moveTo(x,y);g.lineTo(x+rand(-7,7),y+rand(4,14));g.stroke()}});
+ const[pm,pd]=card(needle,.42);FLORA.pine=pm;pm.userData.tree=true;
+ const br=new THREE.PlaneGeometry(1,1,1,1);br.translate(0,.5,0);{const nr=br.attributes.normal,q=br.attributes.position;for(let i=0;i<nr.count;i++)nr.setXYZ(i,q.getX(i)*.6,.75,.45)}
+ const pl=[];pines.forEach(t=>{const far=Math.max(Math.abs(t.x),Math.abs(t.z))>W,n=far?2:4,y=HT(t.x,t.z),H=t.h*2.9;for(let k=0;k<n;k++)pl.push({x:t.x,y:y+t.h*.75,z:t.z,a:k*Math.PI/n+t.x,H})});
+ inst(br,pm,pl,b=>{O.position.set(b.x,b.y,b.z);O.rotation.set(0,b.a,0);O.scale.set(b.H*.5,b.H,1);return[.3,.12,.82+((b.x*7.3)%1+1)%1*.16]},true,pd);
  // حنطة
  const wheat=canvasTex(64,128,g=>{for(let i=0;i<22;i++){const x=6+Math.random()*52,t=10+Math.random()*30;g.strokeStyle='#b89434';g.lineWidth=2;g.beginPath();g.moveTo(x+Math.random()*8-4,128);g.lineTo(x,t);g.stroke();g.fillStyle='#e0bc55';g.beginPath();g.ellipse(x,t,3,10,0,0,7);g.fill()}});
  const wl=[];fields.forEach(f=>{for(let k=0;k<4;k++)wl.push({x:f.x+rand(-.6,.6),z:f.z+rand(-.6,.6),a:k*.8})});

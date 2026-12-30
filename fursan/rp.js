@@ -187,7 +187,7 @@ const ringMat=new THREE.MeshBasicMaterial({color:0xffd97a,transparent:true,opaci
 let last=performance.now(),hudT=0,dayT=S.clock||0,hungerT=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!window.PAUSE){tick(dt);perf(dt)}}
 // إذا الحاسبة ضعيفة نخفف الدقة والحشيش حتى تبقى اللعبة سلسة
-let pT=0,pN=0,lowQ=0;function perf(dt){if(!started||document.hidden||lowQ>1)return;pT+=dt;pN++;if(pT<6)return;if(pN/pT<32){lowQ++;R.setPixelRatio(lowQ>1?.75:1);R.setSize(innerWidth,innerHeight);grassField.thin(lowQ>1?.3:.55);if(lowQ>0){postOff=true;noMirror()}if(lowQ>1){sun.shadow.mapSize.set(1024,1024);sun.shadow.map?.dispose();sun.shadow.map=null}}pT=pN=0}
+let pT=0,pN=0,lowQ=0;function perf(dt){if(!started||document.hidden||lowQ>1)return;pT+=dt;pN++;if(pT<6)return;if(pN/pT<32){lowQ++;R.setPixelRatio(lowQ>1?.75:1);R.setSize(innerWidth,innerHeight);grassField.thin(lowQ>1?.3:.55);if(lowQ>0){postOff=true;noMirror();NATURE.light?.()}if(lowQ>1){sun.shadow.mapSize.set(1024,1024);sun.shadow.map?.dispose();sun.shadow.map=null}}pT=pN=0}
 function tick(dt){
  if(started){movePlayer(dt);
   if(me.atk){stepAtk(me,dt)}if(drawT>=0){drawT+=dt;if(!canAct()||!bowMode)drawT=-1}
@@ -211,9 +211,9 @@ function tick(dt){
  ringM.visible=!!(started&&near&&near.r<4);if(ringM.visible)ringM.position.set(near.x,HT(near.x,near.z)+.1,near.z);
  if(flags.all){const t=performance.now()/1000;for(const f of flags.all){const p=f.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)/2.2;p.setZ(i,Math.sin(x*7-t*5)*.16*x)}p.needsUpdate=true}}
  for(const c of CASTLES){const o=ownerOfCastle(c.id);for(const f of flags[c.id])f.material.color.copy(lin(!o?0x26221f:o.side===pid?0xd8a021:0x2b6bd0))}
- const fx=window.cineFocus?.x??(started?me.x:0),fz=window.cineFocus?.z??(started?me.z:0),fy=HT(fx,fz);sun.position.set(fx+45,fy+48,fz+28);sun.target.position.set(fx,fy,fz);
+ const fx=window.cineFocus?.x??(started?me.x:0),fz=window.cineFocus?.z??(started?me.z:0),fy=HT(fx,fz);sun.position.set(fx+48,fy+42,fz+30);sun.target.position.set(fx,fy,fz);
  const night=(Math.cos((dayT/360)*Math.PI*2+Math.PI)+1)/2;const k=started?clamp((night-.62)*2.6,0,1):0; // الليل
- sun.intensity=2-k*1.7;hemi.intensity=.35-k*.12;R.toneMappingExposure=1-k*.45;scene.fog.color.set(0xaebfcb).lerp(NIGHT,k);scene.background.copy(scene.fog.color);skyMat.color.setScalar(1-k*.85);skyDome.position.copy(cam.position);
+ sun.intensity=2.05-k*1.75;hemi.intensity=.55-k*.3;FLORA.fill.value=.14*(1-k*.85);R.toneMappingExposure=1-k*.45;scene.fog.color.set(0xb7c4c9).lerp(NIGHT,k);scene.background.copy(scene.fog.color);skyMat.color.setScalar(1-k*.85);skyDome.position.copy(cam.position);
  seasonStep(dt,night>.62&&started?1:0);grassField.update(BUILD?BUILD.x:cam.position.x,BUILD?BUILD.z:cam.position.z);waterN.offset.x=performance.now()/90000%1;waterN.offset.y=performance.now()/60000%1;
  if(!document.hidden)draw3d()}
 // إذا المضيف صغّر اللعبة، العالم يبقى يشتغل عند الباقين

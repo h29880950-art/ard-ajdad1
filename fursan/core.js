@@ -14,7 +14,7 @@ const mobile=matchMedia('(pointer:coarse)').matches;if(mobile)document.body.clas
 R.setPixelRatio(Math.min(devicePixelRatio,mobile?1.25:1.6));R.setSize(innerWidth,innerHeight);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;R.domElement.style.filter='saturate(1.08) contrast(1.06)';
 document.body.prepend(R.domElement);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,900);
-scene.fog=new THREE.Fog(0xaebfcb,70,430);scene.background=new THREE.Color(0xaebfcb);
+scene.fog=new THREE.FogExp2(0xb7c4c9,.0034);scene.background=new THREE.Color(0xb7c4c9);
 const texLoader=new THREE.TextureLoader();
 function img(name,rep=1,color=true,ext='jpg'){const t=texLoader.load('tex/'+name+'.'+ext);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(color)t.encoding=THREE.sRGBEncoding;t.repeat.set(rep,rep);return t}
 // قبة السما (صورة سما حقيقية) وتنعكس إضاءتها على كل شي
@@ -22,8 +22,8 @@ const skyMat=new THREE.MeshBasicMaterial({side:THREE.BackSide,fog:false,depthWri
 const skyDome=new THREE.Mesh(new THREE.SphereGeometry(800,48,24),skyMat);skyDome.renderOrder=-1;skyDome.frustumCulled=false;scene.add(skyDome);
 texLoader.load('tex/sky.jpg',t=>{t.encoding=THREE.sRGBEncoding;skyMat.map=t;skyMat.needsUpdate=true;const e=t.clone();e.mapping=THREE.EquirectangularReflectionMapping;e.needsUpdate=true;const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromEquirectangular(e).texture;pm.dispose()});
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
-const hemi=new THREE.HemisphereLight(0xcfe0ff,0x4f4a32,.35);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffe2b4,2.0);sun.castShadow=true;sun.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,far:220});sun.shadow.bias=-.0006;scene.add(sun,sun.target);
+const hemi=new THREE.HemisphereLight(0xbcd4ff,0x6e6146,.55);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffdca8,2.05);sun.castShadow=true;sun.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,far:220});sun.shadow.bias=-.0004;sun.shadow.normalBias=.035;scene.add(sun,sun.target);
 
 // خامات مرسومة
 const lin=c=>new THREE.Color(c).convertSRGBToLinear();
@@ -43,11 +43,11 @@ const NMAP={stone:img('stone_n',1,false),cobble:img('cobble_n',1,false)},BUMP={b
 TEX.plaster=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#e9dfc8';g.fillRect(0,0,w,h);for(let i=0;i<70;i++){const x=Math.random()*w,y=Math.random()*h,r=8+Math.random()*40,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(110,90,60,${Math.random()*.16})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)}speck(g,w,h,7000,.12)});
 TEX.tiles=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#3a1c12';g.fillRect(0,0,w,h);for(let r=0;r<9;r++)for(let k=-1;k<10;k++){const x=k*28+(r%2)*14,y=r*30-8,gr=g.createLinearGradient(0,y,0,y+36),l=Math.random()*26;gr.addColorStop(0,`rgb(${78+l},${36+l*.6},${24+l*.4})`);gr.addColorStop(1,`rgb(${168+l},${86+l*.6},${54+l*.4})`);g.fillStyle=gr;g.beginPath();g.moveTo(x+1,y);g.lineTo(x+27,y);g.lineTo(x+27,y+26);g.quadraticCurveTo(x+14,y+40,x+1,y+26);g.fill()}speck(g,w,h,2500,.16)});
 TEX.linen=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#e8e8e8';g.fillRect(0,0,w,h);speck(g,w,h,2600,.16)});
-function mat(c,tex,o={}){const k=c+'|'+(tex||'')+JSON.stringify(o);return matCache[k]||(matCache[k]=new THREE.MeshStandardMaterial({color:lin(c),map:tex?TEX[tex]:null,normalMap:NMAP[tex]||null,bumpMap:BUMP[tex]||null,bumpScale:.04,roughness:.9,envMapIntensity:.45,...o}))}
+function mat(c,tex,o={}){const k=c+'|'+(tex||'')+JSON.stringify(o);return matCache[k]||(matCache[k]=new THREE.MeshStandardMaterial({color:lin(c),map:tex?TEX[tex]:null,normalMap:NMAP[tex]||null,bumpMap:BUMP[tex]||null,bumpScale:.04,roughness:.9,...(tex==='stone'?{normalScale:new THREE.Vector2(1.35,1.35),roughness:.84}:{}),envMapIntensity:.45,...o}))}
 // صندوق بخامة تتكرر حسب الحجم الحقيقي
 function boxGeo(w,h,d,tile=2){const g=new THREE.BoxGeometry(w,h,d),uv=g.attributes.uv,F=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let i=0;i<24;i++){const[u,v]=F[i/4|0];uv.setXY(i,uv.getX(i)*u/tile,uv.getY(i)*v/tile)}return g}
 function add(geo,m,x,y,z,parent=scene,shadow=true){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;parent.add(o);return o}
-const box=(w,h,d,c,x,y,z,parent,tex)=>add(boxGeo(w,h,d),mat(c,tex),x,y,z,parent);
+const box=(w,h,d,c,x,y,z,parent,tex)=>add(boxGeo(w,h,d,tex==='stone'?4:2),mat(c,tex),x,y,z,parent);
 const cyl=(rt,rb,h,c,x,y,z,parent,tex,seg=12)=>add(new THREE.CylinderGeometry(rt,rb,h,seg),mat(c,tex),x,y,z,parent);
 function sign(text,x,y,z,s=1,color='#ffe9b0'){const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.font='bold 52px "Segoe UI",Tahoma';g.textAlign='center';g.textBaseline='middle';g.direction='rtl';g.lineWidth=9;g.strokeStyle='#000b';g.strokeText(text,256,50);g.fillStyle=color;g.fillText(text,256,50);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false}));m.position.set(x,y,z);m.scale.set(4.2*s,.79*s,1);scene.add(m);return m}
 
